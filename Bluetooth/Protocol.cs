@@ -60,6 +60,7 @@ public static class NothingPacket
 public static class Cmd
 {
     // GET
+    public const ushort DeviceInfo = 0xC006;   // 49158 (CSV lines "src,type,value"; type 4 = serial)
     public const ushort Battery = 0xC007;      // 49159
     public const ushort InEarRead = 0xC00E;    // 49166
     public const ushort GetGesture = 0xC018;   // 49176
@@ -85,6 +86,7 @@ public static class Cmd
     public const ushort SetLatency = 0xF040;   // 61504
     public const ushort SetBass = 0xF051;      // 61521
     // RESP / EVENT
+    public const ushort RespDeviceInfo = 0x4006; // 16390
     public const ushort RespBattery = 0x4007;  // 16391
     public const ushort EventBattery = 0xE001; // 57345
     public const ushort RespInEar = 0x400E;    // 16398
@@ -100,6 +102,9 @@ public static class Cmd
     public const ushort RespCustomEq = 0x4044; // 16452 (3-band curve)
     public const ushort RespAdvancedEq = 0x404C; // 16460
     public const ushort EventEarFit = 0xE00D;  // 57357
+    // A source device (PC, phone) linking to the buds (dual connection), pushed when it connects:
+    // count, then per device 6-byte address (big-endian) + 1 state byte (01 = linked). Live-seen on B172.
+    public const ushort EventSources = 0xE00E;  // 57358
     public const ushort RingAck = 0x7002;      // 28674, empty ACK to F002 (side unknown)
 }
 

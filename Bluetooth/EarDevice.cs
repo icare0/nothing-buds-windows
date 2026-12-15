@@ -35,6 +35,13 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
     public bool ChargingRight { get => _chargingRight; private set => Set(ref _chargingRight, value); }
     public bool ChargingCase { get => _chargingCase; private set => Set(ref _chargingCase, value); }
 
+    private string _serial = "";
+    public string SerialNumber { get => _serial; private set => Set(ref _serial, value); }
+
+    private IReadOnlyList<string> _sources = Array.Empty<string>();
+    /// <summary>MAC addresses of the devices the buds are linked to (PC, phone…), if reported.</summary>
+    public IReadOnlyList<string> Sources { get => _sources; private set => Set(ref _sources, value); }
+
     private string _firmware = "";
     public string Firmware { get => _firmware; private set => Set(ref _firmware, value); }
 
@@ -234,7 +241,16 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
     {
         Status = "Connecting…";
         _eqConfirmed = null;
-        await Task.Run(() => _rf.Connect(Mac, 15, timeoutMs), ct);
+        // Connect tries the service UUID then channel 15; enforce a hard limit and abort the
+        // pending socket on expiry so it cannot keep the buds' control channel busy.
+        var connect = Task.Run(() => _rf.Connect(Mac, 15, timeoutMs), ct);
+        if (await Task.WhenAny(connect, Task.Delay(2 * timeoutMs + 2000, ct)) != connect)
+        {
+            _rf.CancelPending();
+            Status = "Disconnected";
+            throw new TimeoutException($"Connect to {Mac} timed out");
+        }
+        await connect;
         Connected = true;
         Status = "Connected";
         await DetectEqStyleAsync(ct);
@@ -300,6 +316,7 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
             (Cmd.Battery, () => true),
             (eqRead, () => true),
             (Cmd.Firmware, () => true),
+            (Cmd.DeviceInfo, () => true),
             (Cmd.InEarRead, () => Profile.HasInEar),
             (Cmd.LatencyRead, () => true),
             (Cmd.GetGesture, () => true),
@@ -328,6 +345,12 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
                 case Cmd.RespBattery:
                 case Cmd.EventBattery:
                     ParseBattery(p);
+                    break;
+                case Cmd.RespDeviceInfo:
+                    ParseDeviceInfo(p);
+                    break;
+                case Cmd.EventSources:
+                    ParseSources(p);
                     break;
                 case Cmd.RespFirmware:
                     Firmware = Encoding.ASCII.GetString(p).Trim('\0');
@@ -384,6 +407,33 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
                     break;
             }
         });
+    }
+
+    private void ParseDeviceInfo(byte[] p)
+    {
+        foreach (string line in Encoding.ASCII.GetString(p).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] f = line.Trim().Split(',');
+            if (f.Length >= 3 && f[1] == "4" && f[2].Length > 0) SerialNumber = f[2];
+        }
+    }
+
+    private void ParseSources(byte[] p)
+    {
+        if (p.Length < 1) return;
+        // Not a full list: the buds announce each source as it links (state byte 01 seen;
+        // 00 assumed to mean it left). Merge announcements over the session.
+        int n = p[0];
+        if (p.Length < 1 + n * 7) return;
+        var list = Sources.ToList();
+        for (int i = 0; i < n; i++)
+        {
+            int o = 1 + i * 7;
+            string mac = string.Join(":", p.Skip(o).Take(6).Select(b => b.ToString("X2")));
+            list.Remove(mac);
+            if (p[o + 6] != 0) list.Add(mac);
+        }
+        Sources = list;
     }
 
     private void ParseBattery(byte[] p)

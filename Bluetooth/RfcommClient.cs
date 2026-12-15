@@ -54,13 +54,15 @@ public sealed class BluetoothEndPoint : System.Net.EndPoint
     }
 
     /// <summary>30-byte SOCKADDR_BTH: family(2) + btAddr-LE(8) + serviceGuid(16: zero) + port(4 LE).</summary>
-    public static byte[] ToSockaddr(string mac, int channel)
+    public static byte[] ToSockaddr(string mac, int channel, Guid? service = null)
     {
         byte[] sa = new byte[30];
         sa[0] = 32; sa[1] = 0;
         byte[] m = ParseMac(mac);
         Array.Reverse(m);
         Array.Copy(m, 0, sa, 2, 6);
+        // With a service GUID and port 0, Windows looks the RFCOMM channel up via SDP.
+        if (service is Guid g) Array.Copy(g.ToByteArray(), 0, sa, 10, 16);
         uint port = (uint)channel;
         sa[26] = (byte)(port & 0xFF);
         sa[27] = (byte)((port >> 8) & 0xFF);
@@ -104,20 +106,68 @@ public sealed class RfcommClient : IDisposable
         }
     }
 
+    // Nothing/CMF control service. Its RFCOMM channel is not always 15 (e.g. CMF Buds Pro 2),
+    // so resolve it by UUID via SDP first and fall back to the fixed channel.
+    private static readonly Guid[] ControlServices =
+    {
+        new("aeac4a03-dff5-498f-843a-34487cf133eb"),
+    };
+
     public void Connect(string mac, int channel = 15, int timeoutMs = 8000)
     {
         Disconnect();
         EnsureWsa();
         mac = BluetoothEndPoint.Normalize(mac);
+        Exception? last = null;
+        foreach (Guid svc in ControlServices)
+        {
+            try { ConnectTo(mac, 0, svc, timeoutMs); return; }
+            catch (Exception e) { last = e; }
+        }
+        try { ConnectTo(mac, channel, null, timeoutMs); }
+        catch (Exception e) { throw last != null ? new IOException($"{e.Message}; by UUID: {last.Message}", e) : e; }
+    }
 
+    // Socket of a connect() still in progress. Dispose() closes it so an abandoned attempt
+    // can neither block forever nor complete later and hold the buds' only control channel.
+    private IntPtr _pending = InvalidSocket;
+    private volatile bool _disposed;
+
+    /// <summary>Closes s only if it is still the pending socket (Dispose may have closed it already).</summary>
+    private void ClosePending(IntPtr s)
+    {
+        if (Interlocked.CompareExchange(ref _pending, InvalidSocket, s) == s)
+            Native.closesocket(s);
+    }
+
+    private void ConnectTo(string mac, int channel, Guid? service, int timeoutMs)
+    {
+        if (_disposed) throw new ObjectDisposedException(nameof(RfcommClient));
         IntPtr s = Native.socket(32, 1, 3); // AF_BTH, SOCK_STREAM, BTHPROTO_RFCOMM
         if (s == InvalidSocket)
             throw new IOException($"socket() failed: {Native.WSAGetLastError()}");
+        _pending = s;
+        try { ConnectPending(s, mac, channel, service, timeoutMs); }
+        catch { ClosePending(s); throw; }
+        // Take ownership; fails if Dispose() closed the socket meanwhile.
+        if (Interlocked.CompareExchange(ref _pending, InvalidSocket, s) != s)
+            throw new OperationCanceledException("Connect abandoned");
+        if (_disposed)
+        {
+            Native.closesocket(s);
+            throw new ObjectDisposedException(nameof(RfcommClient), "Connect abandoned");
+        }
+        Channel = channel;
+        StartSession(s, mac);
+        if (_disposed) Disconnect(); // disposed while starting
+    }
 
+    private static void ConnectPending(IntPtr s, string mac, int channel, Guid? service, int timeoutMs)
+    {
         // Non-blocking connect with timeout via select()
         int nb = 1;
         Native.ioctlsocket(s, -2147195266 /*FIONBIO*/, ref nb); // 0x8004667E as int
-        byte[] sa = BluetoothEndPoint.ToSockaddr(mac, channel);
+        byte[] sa = BluetoothEndPoint.ToSockaddr(mac, channel, service);
         int rc = Native.connect(s, sa, sa.Length);
         if (rc != 0)
         {
@@ -125,7 +175,6 @@ public sealed class RfcommClient : IDisposable
             const int WouldBlock = 10035;
             if (err != WouldBlock)
             {
-                Native.closesocket(s);
                 throw new IOException($"RFCOMM connect to {mac}:{channel} failed (WSA {err})");
             }
             // Wait writable
@@ -134,14 +183,12 @@ public sealed class RfcommClient : IDisposable
             int sel = Native.select(0, IntPtr.Zero, ref w, IntPtr.Zero, ref tv);
             if (sel <= 0)
             {
-                Native.closesocket(s);
                 throw new TimeoutException($"RFCOMM connect to {mac}:{channel} timed out");
             }
             int optErr = 0; int optLen = 4;
             Native.getsockopt(s, 0xFFFF /*SOL_SOCKET*/, 0x1007 /*SO_ERROR*/, ref optErr, ref optLen);
             if (optErr != 0)
             {
-                Native.closesocket(s);
                 throw new IOException($"RFCOMM connect to {mac}:{channel} failed (SO_ERROR {optErr})");
             }
         }
@@ -151,9 +198,12 @@ public sealed class RfcommClient : IDisposable
         int recvTimeout = 1000;
         Native.setsockopt(s, 0xFFFF, 0x1006 /*SO_RCVTIMEO*/, ref recvTimeout, 4);
         Native.setsockopt(s, 0xFFFF, 0x1005 /*SO_SNDTIMEO*/, ref recvTimeout, 4);
+    }
 
+    private void StartSession(IntPtr s, string mac)
+    {
         _s = s;
-        RemoteMac = mac; Channel = channel;
+        RemoteMac = mac;
         _running = true;
         _reader = new Thread(ReadLoop) { IsBackground = true, Name = "rfcomm-reader" };
         _reader.Start();
@@ -243,7 +293,19 @@ public sealed class RfcommClient : IDisposable
         lock (_rxLock) _rx.Clear();
     }
 
-    public void Dispose() => Disconnect();
+    /// <summary>Aborts a connect() in progress on another thread (it then throws).</summary>
+    public void CancelPending()
+    {
+        IntPtr p = Interlocked.Exchange(ref _pending, InvalidSocket);
+        if (p != InvalidSocket) { try { Native.closesocket(p); } catch { } }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        CancelPending();
+        Disconnect();
+    }
 
     private static class Native
     {

@@ -34,7 +34,11 @@ public partial class MainWindow : Window
             catch { }
         };
 
+        _syncing = true;
         try { AutoStartCheck.IsChecked = AutoStart.IsEnabled(); } catch { }
+        ShareCheck.IsChecked = _devices.ShareWithPhone;
+        CallEqCheck.IsChecked = _devices.CallEq;
+        _syncing = false;
 
         _devices.Changed += RefreshAll;
         _devices.ConnectedDevices.CollectionChanged += (_, _) =>
@@ -45,18 +49,15 @@ public partial class MainWindow : Window
             ShowInTaskbar = false;
             Hide(); // background tray app: X hides, Quit exits
         };
-        // Panel behavior: taskbar entry only while active. Focus loss,
-        // minimize, or X hides to tray; tray reopens (and refreshes).
+        // Minimize or X hides to tray; tray reopens (and refreshes). Focus loss no longer
+        // hides the window: a notification or a click elsewhere made it vanish mid-connect.
         Activated += (_, _) =>
         {
             ShowInTaskbar = true;
+            _devices.Resume(); // phone-sharing: take the control channel back while visible
             RefreshIfStale();
         };
-        Deactivated += (_, _) =>
-        {
-            ShowInTaskbar = false;
-            Hide();
-        };
+        IsVisibleChanged += (_, _) => _devices.WindowVisible = IsVisible;
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized)
@@ -102,6 +103,25 @@ public partial class MainWindow : Window
         UpdateFromDevice();
     }
 
+    private Dictionary<string, string>? _btNames;
+    private HashSet<string>? _localMacs;
+
+    /// <summary>"Also connected: Pixel 11 Pro" from the sources the buds announced this session.</summary>
+    private string DescribeSources(IReadOnlyList<string> macs)
+    {
+        if (macs.Count == 0) return "";
+        _localMacs ??= PairedScanner.GetLocalAdapterMacs();
+        _btNames ??= PairedScanner.GetPairedDevices()
+            .GroupBy(x => x.Mac).ToDictionary(g => g.Key, g => g.First().Name, StringComparer.OrdinalIgnoreCase);
+        var names = macs.Select(m =>
+            _localMacs.Contains(m) ? "this PC"
+            : _btNames.TryGetValue(m, out var n) && n != m ? n
+            : "another device").ToList();
+        names.Remove("this PC");
+        if (names.Count == 0) return "";
+        return "Also connected: " + string.Join(", ", names.Distinct());
+    }
+
     private void Active_Changed(object? sender, PropertyChangedEventArgs e) =>
         Dispatcher.Invoke(UpdateFromDevice);
 
@@ -118,6 +138,7 @@ public partial class MainWindow : Window
                 DeviceNameText.Text = "My devices";
                 StatusText.Text = _devices.State;
                 FirmwareText.Text = "Firmware: —";
+                SourcesText.Visibility = Visibility.Collapsed;
                 BattLRun.Text = BattRRun.Text = "—";
                 BattBarL.Value = BattBarR.Value = 0;
                 BattCaseText.Text = "";
@@ -127,14 +148,20 @@ public partial class MainWindow : Window
             }
             var p = d.Profile;
             DeviceNameText.Text = p.MarketingName;
-            StatusText.Text = live ? $"Connected  ·  {d.Mac}" : "Disconnected — retrying…";
-            FirmwareText.Text = string.IsNullOrEmpty(d.Firmware) ? "Firmware: —" : $"Firmware: {d.Firmware}";
+            StatusText.Text = live ? "Connected" : "Disconnected — retrying…";
+            FirmwareText.Text = (string.IsNullOrEmpty(d.Firmware) ? "Firmware: —" : $"Firmware: {d.Firmware}")
+                + (string.IsNullOrEmpty(d.SerialNumber) ? "" : $"  ·  S/N {d.SerialNumber}");
+            string sources = DescribeSources(d.Sources);
+            SourcesText.Text = sources;
+            SourcesText.Visibility = live && sources.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             BattLRun.Text = Batt(d.BatteryLeft, d.ChargingLeft);
             BattRRun.Text = Batt(d.BatteryRight, d.ChargingRight);
             BattBarL.Value = d.BatteryLeft ?? 0;
             BattBarR.Value = d.BatteryRight ?? 0;
+            // The buds only report the case battery while at least one bud sits in it.
             BattCaseText.Text = d.BatteryCase.HasValue
-                ? $"Case {d.BatteryCase}%{(d.ChargingCase ? " ⚡" : "")}" : "";
+                ? $"Case {d.BatteryCase}%{(d.ChargingCase ? " ⚡" : "")}"
+                : live ? "Case: put a bud in the case to read its battery" : "";
 
             // Feature gating per model profile.
             NoiseCard.Visibility = p.HasAnc ? Visibility.Visible : Visibility.Collapsed;
@@ -773,6 +800,26 @@ public partial class MainWindow : Window
         AutoStart.SetEnabled(AutoStartCheck.IsChecked.GetValueOrDefault());
     }
 
+    private void Share_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        _devices.ShareWithPhone = ShareCheck.IsChecked.GetValueOrDefault();
+    }
+
+    private void CallEq_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        _devices.CallEq = CallEqCheck.IsChecked.GetValueOrDefault();
+    }
+
+    // Frees the buds for the phone and hides to tray; reopening the window takes them back.
+    private void Release_Click(object sender, RoutedEventArgs e)
+    {
+        _devices.Release();
+        ShowInTaskbar = false;
+        Hide();
+    }
+
     private async void RingL_Click(object sender, RoutedEventArgs e)
     {
         var dev = _devices.ActiveDevice;
@@ -822,7 +869,14 @@ public partial class MainWindow : Window
         try
         {
             _lastScan = await _devices.ScanForNothingDevicesAsync(s => ScanStatus.Text = s);
-            if (_lastScan.Count == 0)
+            var silent = _devices.LastScanUnreachable;
+            if (_lastScan.Count == 0 && silent.Count > 0)
+            {
+                ScanStatus.Text = $"Found {string.Join(", ", silent.Select(s => s.Name).Distinct())} but it did not answer. " +
+                    "Only one app can control the buds at a time: close Nothing X on your phone (or turn its Bluetooth off), open the case, then scan again.";
+                ScanResults.Visibility = Visibility.Collapsed;
+            }
+            else if (_lastScan.Count == 0)
             {
                 ScanStatus.Text = "No Nothing/CMF buds found. Pair them in Windows Bluetooth settings first (case open, setup button 2s), then scan again.";
                 ScanResults.Visibility = Visibility.Collapsed;

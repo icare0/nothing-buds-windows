@@ -12,8 +12,29 @@ public partial class App : System.Windows.Application
     private MainWindow? _main;
     public DeviceManager Devices { get; } = new();
 
+    // Single instance: two copies would fight over the buds' only control channel.
+    // A second launch (Start menu, autostart) just asks the running one to show its window.
+    private static System.Threading.Mutex? _instanceMutex;
+    private const string ShowEventName = @"Local\NothingBuds.Show";
+
     protected override async void OnStartup(System.Windows.StartupEventArgs e)
     {
+        _instanceMutex = new System.Threading.Mutex(true, @"Local\NothingBuds.Instance", out bool first);
+        if (!first)
+        {
+            try
+            {
+                using var show = System.Threading.EventWaitHandle.OpenExisting(ShowEventName);
+                if (!e.Args.Contains("--minimized")) show.Set();
+            }
+            catch { }
+            Shutdown();
+            return;
+        }
+        var showRequest = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, ShowEventName);
+        new Thread(() => { while (showRequest.WaitOne()) Dispatcher.Invoke(ShowCentered); })
+            { IsBackground = true, Name = "show-request" }.Start();
+
         base.OnStartup(e);
         Log.Info("OnStartup");
         DispatcherUnhandledException += (_, ev) =>
@@ -46,15 +67,84 @@ public partial class App : System.Windows.Application
                     ShowCentered(); // first run: show Add-device UI
             });
         });
-        Devices.Changed += () => Dispatcher.Invoke(UpdateTrayText);
+        Devices.Changed += () => Dispatcher.Invoke(UpdateBattery);
+
+        // Battery: refresh tooltip + low-battery check every minute, also while the
+        // phone holds the buds (Windows' own battery reading then).
+        _batteryTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+        _batteryTimer.Tick += (_, _) => UpdateBattery();
+        _batteryTimer.Start();
+
+        _calls.CallStateChanged += OnCallStateChanged;
         await Task.CompletedTask;
+    }
+
+    // ----- battery (tooltip + low-battery notifications) -----
+    private System.Windows.Threading.DispatcherTimer? _batteryTimer;
+    private const int LowBattery = 15, BatteryRearm = 20;
+    private readonly HashSet<string> _lowWarned = new();
+    private int? _windowsBattery;
+
+    private void UpdateBattery()
+    {
+        var a = Devices.ActiveDevice;
+        if (a != null && a.Connected)
+        {
+            _windowsBattery = null;
+            CheckLow("left", "Left earbud", a.BatteryLeft, a.ChargingLeft);
+            CheckLow("right", "Right earbud", a.BatteryRight, a.ChargingRight);
+        }
+        else if (Devices.Remembered.Count > 0)
+        {
+            var mac = Devices.Remembered.OrderByDescending(r => r.LastConnected).First().Mac;
+            _windowsBattery = WindowsBattery.Read(mac);
+            CheckLow("buds", "Earbuds", _windowsBattery, false);
+        }
+        UpdateTrayText();
+    }
+
+    private void CheckLow(string key, string label, int? level, bool charging)
+    {
+        if (level is not int v) return;
+        if (charging || v >= BatteryRearm) { _lowWarned.Remove(key); return; }
+        if (v > LowBattery || !_lowWarned.Add(key)) return;
+        Log.Info($"Low battery: {label} {v}%");
+        _tray?.ShowBalloonTip(8000, "Low battery", $"{label}: {v}% left. Time to put them in the case.",
+            System.Windows.Forms.ToolTipIcon.Warning);
+    }
+
+    // ----- voice EQ during calls -----
+    private readonly CallWatcher _calls = new();
+    private int? _eqBeforeCall;
+
+    private async void OnCallStateChanged(bool inCall)
+    {
+        if (!Devices.CallEq || Devices.Remembered.Count == 0) return;
+        if (inCall)
+        {
+            await Devices.RunOnBudsAsync(async d =>
+            {
+                int voice = d.ActiveEq == NothingBuds.Bluetooth.EqStyle.Listening
+                    ? (int)NothingBuds.Bluetooth.ListeningPreset.Vocals : 1; // legacy "Voice"
+                if (d.EqValue == voice) return; // already voice: nothing to restore later
+                _eqBeforeCall = d.EqValue;
+                await d.SetEqAsync(voice);
+                Log.Info($"Call EQ: {_eqBeforeCall} -> {voice}");
+            });
+        }
+        else if (_eqBeforeCall is int previous)
+        {
+            _eqBeforeCall = null;
+            await Devices.RunOnBudsAsync(d => d.SetEqAsync(previous));
+            Log.Info($"Call EQ restored: {previous}");
+        }
     }
 
     private void SetupTray()
     {
         _tray = new System.Windows.Forms.NotifyIcon
         {
-            Icon = MakeTrayIcon(),
+            Icon = MakeTrayIcon("N", false, out _trayIconHandle),
             Text = "NothingBuds",
             Visible = true,
         };
@@ -66,7 +156,36 @@ public partial class App : System.Windows.Application
         _tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowCentered);
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Open", null, (_, _) => Dispatcher.Invoke(ShowCentered));
-        menu.Items.Add("Refresh", null, async (_, _) => await Devices.RefreshActiveAsync());
+        // Noise control straight from the tray (borrows the buds if the phone has them)
+        var ancItems = new (string Label, NothingBuds.Bluetooth.AncMode Mode)[]
+        {
+            ("Noise cancelling", NothingBuds.Bluetooth.AncMode.High),
+            ("Adaptive", NothingBuds.Bluetooth.AncMode.Adaptive),
+            ("Transparency", NothingBuds.Bluetooth.AncMode.Transparency),
+            ("Off", NothingBuds.Bluetooth.AncMode.Off),
+        }.Select(x =>
+        {
+            var item = new System.Windows.Forms.ToolStripMenuItem(x.Label) { Tag = x.Mode };
+            item.Click += async (_, _) =>
+            {
+                bool ok = await Devices.RunOnBudsAsync(d => d.SetAncAsync(x.Mode));
+                if (!ok) _tray?.ShowBalloonTip(4000, "NothingBuds", "Couldn't reach the buds (phone app open?).",
+                    System.Windows.Forms.ToolTipIcon.Info);
+            };
+            return item;
+        }).ToList();
+        foreach (var item in ancItems) menu.Items.Add(item);
+        menu.Opening += (_, _) =>
+        {
+            var a = Devices.ActiveDevice;
+            bool known = a != null && a.Connected;
+            foreach (var item in ancItems)
+                item.Checked = known && a!.Anc == (NothingBuds.Bluetooth.AncMode)item.Tag!;
+        };
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add("Refresh", null, async (_, _) => { Devices.Resume(); await Devices.RefreshActiveAsync(); });
+        menu.Items.Add("Hand over to phone", null, (_, _) => Dispatcher.Invoke(() => { Devices.Release(); HideToTray(); }));
+        menu.Items.Add("Take buds back", null, (_, _) => Devices.Resume());
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("Quit", null, (_, _) => Dispatcher.Invoke(Quit));
         _tray.ContextMenuStrip = menu;
@@ -76,10 +195,40 @@ public partial class App : System.Windows.Application
     {
         if (_tray == null) return;
         var a = Devices.ActiveDevice;
-        _tray.Text = a != null && a.Connected
+        string win = _windowsBattery is int wb ? $" ({wb}%)" : "";
+        _tray.Text = Devices.Released ? $"NothingBuds - shared with phone{win}"
+            : a != null && a.Connected
             ? $"NothingBuds - {a.Name} (L:{a.BatteryLeft?.ToString() ?? "-"}% R:{a.BatteryRight?.ToString() ?? "-"}%)"
-            : "NothingBuds - disconnected";
+            : $"NothingBuds - disconnected{win}";
         if (_tray.Text.Length >= 64) _tray.Text = _tray.Text[..63];
+        UpdateTrayIcon(a);
+    }
+
+    // ----- battery % drawn in the tray icon -----
+    private IntPtr _trayIconHandle;
+    private string _trayIconLabel = "N";
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr handle);
+
+    /// <summary>Shows the lowest bud's battery in the icon ("N" when unknown).</summary>
+    private void UpdateTrayIcon(NothingBuds.Bluetooth.EarDevice? a)
+    {
+        if (_tray == null) return;
+        int? level = a != null && a.Connected
+            ? new[] { a.BatteryLeft, a.BatteryRight }.Where(v => v.HasValue).Min()
+            : _windowsBattery;
+        // Capped at 99: three digits are unreadable at tray size (tooltip keeps the exact value).
+        string label = level is int v ? Math.Min(v, 99).ToString() : "N";
+        bool low = level is int lv && lv <= LowBattery;
+        string key = label + (low ? "!" : "");
+        if (key == _trayIconLabel) return;
+        _trayIconLabel = key;
+        var old = _tray.Icon;
+        IntPtr oldHandle = _trayIconHandle;
+        _tray.Icon = MakeTrayIcon(label, low, out _trayIconHandle);
+        old?.Dispose();
+        if (oldHandle != IntPtr.Zero) DestroyIcon(oldHandle);
     }
 
     public void ShowCentered()
@@ -103,34 +252,43 @@ public partial class App : System.Windows.Application
 
     public void HideToTray() => _main?.Hide();
 
-    /// <summary>Nothing-style tray glyph: ink tile, paper "N", signal-red dot.</summary>
-    private static System.Drawing.Icon MakeTrayIcon()
+    /// <summary>Nothing-style tray glyph: ink tile with "N" (signal-red dot) or the battery %,
+    /// drawn in signal red when low.</summary>
+    private static System.Drawing.Icon MakeTrayIcon(string label, bool low, out IntPtr handle)
     {
         var bmp = new System.Drawing.Bitmap(32, 32);
         using (var g = System.Drawing.Graphics.FromImage(bmp))
         {
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             g.Clear(System.Drawing.Color.Transparent);
             using var ink = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(6, 8, 10));
             g.FillRectangle(ink, 0, 0, 32, 32);
-            using var paper = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(240, 242, 242));
+            var red = System.Drawing.Color.FromArgb(215, 25, 33);
+            using var text = new System.Drawing.SolidBrush(low ? red : System.Drawing.Color.FromArgb(240, 242, 242));
+            // Big digits: the icon is shown at 16-24 px, so fill the tile.
+            float size = label.Length switch { 1 => 17, 2 => 22, _ => 15 };
             using var font = new System.Drawing.Font(System.Drawing.FontFamily.GenericSansSerif,
-                17, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Pixel);
+                size, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Pixel);
             var sf = new System.Drawing.StringFormat
             {
                 Alignment = System.Drawing.StringAlignment.Center,
                 LineAlignment = System.Drawing.StringAlignment.Center
             };
-            g.DrawString("N", font, paper, new System.Drawing.RectangleF(0, 1, 32, 30), sf);
-            using var red = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(215, 25, 33));
-            g.FillEllipse(red, 23, 3, 6, 6);
+            g.DrawString(label, font, text, new System.Drawing.RectangleF(-2, 1, 36, 30), sf);
+            if (label == "N")
+            {
+                using var dot = new System.Drawing.SolidBrush(red);
+                g.FillEllipse(dot, 23, 3, 6, 6);
+            }
         }
-        IntPtr h = bmp.GetHicon();
-        try { return System.Drawing.Icon.FromHandle(h); }
-        finally { /* handle owned by Icon */ }
+        handle = bmp.GetHicon();
+        bmp.Dispose();
+        return System.Drawing.Icon.FromHandle(handle);
     }
 
     private void Quit()
     {
+        _calls.Dispose();
         if (_tray != null) _tray.Visible = false;
         Devices.Dispose();
         _tray?.Dispose();

@@ -36,7 +36,129 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     private readonly SemaphoreSlim _watchdogGate = new(1, 1);
     private bool _disposed;
 
-    public DeviceManager() { Load(); }
+    public DeviceManager() { Load(); LoadSettings(); }
+
+    // ----- sharing the control channel with the phone -----
+    // The buds accept a single control connection. With ShareWithPhone on, the PC only
+    // holds it while the window is open (plus a grace period), so Nothing X on the phone
+    // can use it the rest of the time.
+    private static readonly string SettingsFile = Path.Combine(StoreDir, "settings.json");
+    private static readonly TimeSpan ReleaseAfterHidden = TimeSpan.FromSeconds(30);
+    private sealed record Settings(bool ShareWithPhone = true, bool CallEq = true);
+
+    private bool _shareWithPhone = true;
+    public bool ShareWithPhone
+    {
+        get => _shareWithPhone;
+        set
+        {
+            if (!SetField(ref _shareWithPhone, value)) return;
+            SaveSettings();
+            if (!value) Resume();
+        }
+    }
+
+    private bool _callEq = true;
+    /// <summary>Switch the buds to the voice EQ preset during calls, restore it afterwards.</summary>
+    public bool CallEq
+    {
+        get => _callEq;
+        set { if (SetField(ref _callEq, value)) SaveSettings(); }
+    }
+
+    private bool _released;
+    /// <summary>True while the PC has handed the control channel to another device.</summary>
+    public bool Released { get => _released; private set => SetField(ref _released, value); }
+
+    private bool _windowVisible;
+    private DateTime _hiddenSince = DateTime.UtcNow;
+    public bool WindowVisible
+    {
+        get => _windowVisible;
+        set
+        {
+            if (_windowVisible == value) return;
+            _windowVisible = value;
+            if (!value) _hiddenSince = DateTime.UtcNow;
+        }
+    }
+
+    private void LoadSettings()
+    {
+        try
+        {
+            if (File.Exists(SettingsFile) &&
+                JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsFile)) is Settings st)
+            {
+                _shareWithPhone = st.ShareWithPhone;
+                _callEq = st.CallEq;
+            }
+        }
+        catch { }
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            Directory.CreateDirectory(StoreDir);
+            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new Settings(_shareWithPhone, _callEq)));
+        }
+        catch { }
+    }
+
+    /// <summary>Disconnects every device and stops reconnecting until Resume().</summary>
+    public void Release()
+    {
+        if (Released) return;
+        Released = true;
+        Log.Info("Control channel released to other devices");
+        var devs = ConnectedDevices.ToList();
+        App.Current.Dispatcher.Invoke(() => ConnectedDevices.Clear());
+        ActiveDevice = null;
+        foreach (var d in devs) { d.ConnectionLost -= OnLinkLost; d.Dispose(); }
+        State = "Shared with your phone — open this window to take control back";
+        Changed?.Invoke();
+    }
+
+    /// <summary>Runs an action on the active buds from the tray or a background feature.
+    /// If the channel was handed to the phone, borrows it for the action and gives it back.</summary>
+    private int _busy; // actions in progress: no automatic release meanwhile
+
+    public async Task<bool> RunOnBudsAsync(Func<EarDevice, Task> action)
+    {
+        Interlocked.Increment(ref _busy);
+        try { return await RunOnBudsCoreAsync(action); }
+        finally { Interlocked.Decrement(ref _busy); }
+    }
+
+    private async Task<bool> RunOnBudsCoreAsync(Func<EarDevice, Task> action)
+    {
+        bool borrowed = Released;
+        if (borrowed)
+        {
+            Released = false;
+            await AutoConnectAsync();
+        }
+        var d = ActiveDevice;
+        bool ok = d != null && d.Connected;
+        if (ok)
+        {
+            try { await action(d!); await Task.Delay(400); } // let the buds apply/echo
+            catch (Exception ex) { Log.Info($"Action failed: {ex.Message}"); ok = false; }
+        }
+        if (borrowed && ShareWithPhone && !WindowVisible) Release();
+        return ok;
+    }
+
+    /// <summary>Takes the control channel back (no-op unless released).</summary>
+    public void Resume()
+    {
+        if (!Released) return;
+        Released = false;
+        Log.Info("Taking the control channel back");
+        _ = AutoConnectAsync();
+    }
 
     private void OnLinkLost(EarDevice dev)
     {
@@ -53,7 +175,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     private async Task ReconnectSoonAsync(string mac)
     {
         await Task.Delay(2500);
-        if (_disposed || !IsRemembered(mac)) return;
+        if (_disposed || Released || !IsRemembered(mac)) return;
         var live = ConnectedDevices.FirstOrDefault(d => d.Mac == mac);
         if (live != null && live.Connected) return;
         var rec = _remembered.FirstOrDefault(d => d.Mac == mac);
@@ -67,6 +189,10 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         {
             try
             {
+                if (ShareWithPhone && !Released && !WindowVisible && Volatile.Read(ref _busy) == 0 &&
+                    DateTime.UtcNow - _hiddenSince > ReleaseAfterHidden)
+                    Release();
+                if (Released) return;
                 foreach (var r in _remembered.ToList())
                 {
                     var live = ConnectedDevices.FirstOrDefault(d => d.Mac == r.Mac);
@@ -196,7 +322,18 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         ActiveDevice = live.FirstOrDefault(d => d.Mac == lastMac) ?? live.First();
     }
 
+    // MACs with a connect in flight: the watchdog, a reconnect and Resume() can all fire at
+    // once, and parallel attempts on the same buds just block each other's channel.
+    private readonly HashSet<string> _connecting = new();
+
     private async Task TryConnectAsync(RememberedDevice r, CancellationToken ct, int timeoutMs = 8000)
+    {
+        lock (_connecting) if (!_connecting.Add(r.Mac)) return;
+        try { await TryConnectCoreAsync(r, ct, timeoutMs); }
+        finally { lock (_connecting) _connecting.Remove(r.Mac); }
+    }
+
+    private async Task TryConnectCoreAsync(RememberedDevice r, CancellationToken ct, int timeoutMs)
     {
         var existing = ConnectedDevices.FirstOrDefault(d => d.Mac == r.Mac);
         if (existing != null)
@@ -216,6 +353,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         try
         {
             await dev.ConnectAsync(ct, timeoutMs);
+            if (Released) { dev.Dispose(); return; } // released while connecting
             App.Current.Dispatcher.Invoke(() =>
             {
                 if (!ConnectedDevices.Any(d => d.Mac == r.Mac))
@@ -259,25 +397,39 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         }
     }
 
+    /// <summary>Nothing/CMF-named devices the last scan could not talk to (channel busy, out of range…).</summary>
+    public IReadOnlyList<ScannedDevice> LastScanUnreachable { get; private set; } = Array.Empty<ScannedDevice>();
+
     // ----- one-time add flow: scan paired + probe -----
     public async Task<List<ScannedDevice>> ScanForNothingDevicesAsync(
         Action<string>? progress = null, CancellationToken ct = default)
     {
-        var paired = PairedScanner.GetPairedDevices();
-        progress?.Invoke($"Found {paired.Count} paired Bluetooth device(s), probing…");
+        var all = PairedScanner.GetPairedDevices();
+        // BTHPORT can list hundreds of devices; probing each takes seconds.
+        // Probe only names that look like Nothing/CMF buds, fall back to all if none match.
+        const System.Text.RegularExpressions.RegexOptions ci = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+        var paired = all.Where(d =>
+            System.Text.RegularExpressions.Regex.IsMatch(d.Name, @"nothing|cmf|\bear\b|ear \(|ear\(|headphone", ci) &&
+            !System.Text.RegularExpressions.Regex.IsMatch(d.Name, @"\bphone\b", ci)).ToList(); // skip Nothing phones
+        bool byName = paired.Count > 0;
+        if (!byName) paired = all;
+        progress?.Invoke($"Probing {paired.Count} of {all.Count} paired Bluetooth device(s)…");
         var found = new List<ScannedDevice>();
+        var unreachable = new List<ScannedDevice>();
         var gate = new SemaphoreSlim(4);
         var tasks = paired.Select(async p =>
         {
             await gate.WaitAsync(ct);
             try
             {
-                if (await NothingProbe.IsNothingDeviceAsync(p.Mac))
-                    lock (found) found.Add(p);
+                var r = await NothingProbe.ProbeAsync(p.Mac);
+                if (r.IsNothing) lock (found) found.Add(p);
+                else if (byName) lock (unreachable) unreachable.Add(p);
             }
             finally { gate.Release(); }
         }).ToArray();
         await Task.WhenAll(tasks);
+        LastScanUnreachable = unreachable;
         progress?.Invoke($"Found {found.Count} Nothing/CMF device(s)");
         return found;
     }

@@ -40,6 +40,21 @@ public static class PairedScanner
         return list;
     }
 
+    /// <summary>MAC addresses of this PC's own Bluetooth adapters.</summary>
+    public static HashSet<string> GetLocalAdapterMacs()
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var keys = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Keys");
+            if (keys != null)
+                foreach (string sub in keys.GetSubKeyNames())
+                    if (NormalizeSubkey(sub) is string mac) set.Add(mac);
+        }
+        catch { }
+        return set;
+    }
+
     private static string? NormalizeSubkey(string sub)
     {
         string h = sub.Trim().Replace(":", "").Replace("-", "").ToLowerInvariant();
