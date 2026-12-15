@@ -76,6 +76,11 @@ public partial class App : System.Windows.Application
         _batteryTimer.Start();
 
         _calls.CallStateChanged += OnCallStateChanged;
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, ev) =>
+        {
+            if (ev.Category == Microsoft.Win32.UserPreferenceCategory.General)
+                Dispatcher.Invoke(() => { _trayIconLabel = ""; UpdateTrayText(); });
+        };
         await Task.CompletedTask;
     }
 
@@ -252,31 +257,69 @@ public partial class App : System.Windows.Application
 
     public void HideToTray() => _main?.Hide();
 
-    /// <summary>Nothing-style tray glyph: ink tile with "N" (signal-red dot) or the battery %,
-    /// drawn in signal red when low.</summary>
+    // 3x5 dot-matrix digits (Nothing style). Each row is 3 bits, left to right.
+    private static readonly int[][] DotDigits =
+    {
+        new[] { 7, 5, 5, 5, 7 }, new[] { 2, 6, 2, 2, 7 }, new[] { 7, 1, 7, 4, 7 }, new[] { 7, 1, 7, 1, 7 },
+        new[] { 5, 5, 7, 1, 1 }, new[] { 7, 4, 7, 1, 7 }, new[] { 7, 4, 7, 5, 7 }, new[] { 7, 1, 1, 1, 1 },
+        new[] { 7, 5, 7, 5, 7 }, new[] { 7, 5, 7, 1, 7 },
+    };
+
+    /// <summary>True when the taskbar uses the light theme (dots must then be dark).</summary>
+    private static bool TaskbarIsLight()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return k?.GetValue("SystemUsesLightTheme") is int v && v == 1;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Tray glyph: battery % as dot-matrix digits on a transparent background
+    /// (white on a dark taskbar, black on a light one, signal red when low), or the
+    /// brand "N" tile with its red dot when the level is unknown.</summary>
     private static System.Drawing.Icon MakeTrayIcon(string label, bool low, out IntPtr handle)
     {
         var bmp = new System.Drawing.Bitmap(32, 32);
         using (var g = System.Drawing.Graphics.FromImage(bmp))
         {
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             g.Clear(System.Drawing.Color.Transparent);
-            using var ink = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(6, 8, 10));
-            g.FillRectangle(ink, 0, 0, 32, 32);
             var red = System.Drawing.Color.FromArgb(215, 25, 33);
-            using var text = new System.Drawing.SolidBrush(low ? red : System.Drawing.Color.FromArgb(240, 242, 242));
-            // Big digits: the icon is shown at 16-24 px, so fill the tile.
-            float size = label.Length switch { 1 => 17, 2 => 22, _ => 15 };
-            using var font = new System.Drawing.Font(System.Drawing.FontFamily.GenericSansSerif,
-                size, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Pixel);
-            var sf = new System.Drawing.StringFormat
+            if (label.All(char.IsDigit))
             {
-                Alignment = System.Drawing.StringAlignment.Center,
-                LineAlignment = System.Drawing.StringAlignment.Center
-            };
-            g.DrawString(label, font, text, new System.Drawing.RectangleF(-2, 1, 36, 30), sf);
-            if (label == "N")
+                var ink = low ? System.Drawing.Color.FromArgb(255, 70, 85)
+                    : TaskbarIsLight() ? System.Drawing.Color.FromArgb(20, 20, 22)
+                    : System.Drawing.Color.FromArgb(242, 242, 242);
+                using var dot = new System.Drawing.SolidBrush(ink);
+                const float pitch = 4.4f, d = 3.6f;
+                int cols = label.Length * 3 + (label.Length - 1);
+                float x0 = (32 - cols * pitch) / 2, y0 = (32 - 5 * pitch) / 2;
+                for (int i = 0; i < label.Length; i++)
+                {
+                    int[] rows = DotDigits[label[i] - '0'];
+                    for (int r = 0; r < 5; r++)
+                        for (int c = 0; c < 3; c++)
+                            if (((rows[r] >> (2 - c)) & 1) != 0)
+                                g.FillEllipse(dot, x0 + (i * 4 + c) * pitch + (pitch - d) / 2,
+                                    y0 + r * pitch + (pitch - d) / 2, d, d);
+                }
+            }
+            else
             {
+                using var tile = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(6, 8, 10));
+                g.FillRectangle(tile, 0, 0, 32, 32);
+                using var paper = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(240, 242, 242));
+                using var font = new System.Drawing.Font(System.Drawing.FontFamily.GenericSansSerif,
+                    17, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Pixel);
+                var sf = new System.Drawing.StringFormat
+                {
+                    Alignment = System.Drawing.StringAlignment.Center,
+                    LineAlignment = System.Drawing.StringAlignment.Center
+                };
+                g.DrawString(label, font, paper, new System.Drawing.RectangleF(0, 1, 32, 30), sf);
                 using var dot = new System.Drawing.SolidBrush(red);
                 g.FillEllipse(dot, 23, 3, 6, 6);
             }

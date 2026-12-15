@@ -140,6 +140,7 @@ public partial class MainWindow : Window
                 FirmwareText.Text = "Firmware: —";
                 SourcesText.Visibility = Visibility.Collapsed;
                 BattLRun.Text = BattRRun.Text = "—";
+                BattLUnit.Text = BattRUnit.Text = "";
                 BattBarL.Value = BattBarR.Value = 0;
                 BattCaseText.Text = "";
                 AncSub.Text = "—";
@@ -154,14 +155,16 @@ public partial class MainWindow : Window
             string sources = DescribeSources(d.Sources);
             SourcesText.Text = sources;
             SourcesText.Visibility = live && sources.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            BattLRun.Text = Batt(d.BatteryLeft, d.ChargingLeft);
-            BattRRun.Text = Batt(d.BatteryRight, d.ChargingRight);
+            BattLRun.Text = Batt(d.BatteryLeft);
+            BattLUnit.Text = BattUnit(d.BatteryLeft, d.ChargingLeft);
+            BattRRun.Text = Batt(d.BatteryRight);
+            BattRUnit.Text = BattUnit(d.BatteryRight, d.ChargingRight);
             BattBarL.Value = d.BatteryLeft ?? 0;
             BattBarR.Value = d.BatteryRight ?? 0;
             // The buds only report the case battery while at least one bud sits in it.
             BattCaseText.Text = d.BatteryCase.HasValue
-                ? $"Case {d.BatteryCase}%{(d.ChargingCase ? " ⚡" : "")}"
-                : live ? "Case: put a bud in the case to read its battery" : "";
+                ? $"Case  {d.BatteryCase}%{(d.ChargingCase ? "  ·  charging" : "")}"
+                : live ? "Case  ·  place a bud inside to read it" : "";
 
             // Feature gating per model profile.
             NoiseCard.Visibility = p.HasAnc ? Visibility.Visible : Visibility.Collapsed;
@@ -305,34 +308,11 @@ public partial class MainWindow : Window
         if (key != _eqGridKey)
         {
             _eqGridKey = key;
-            // First preset lives in the title row, right of "Equaliser".
-            var hg = new System.Windows.Controls.Grid();
-            // Bottom 2 + template 2 + button 4 = 8: same gap as between grid rows.
-            hg.Margin = new System.Windows.Thickness(0, 0, 0, 2);
-            hg.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
-                { Width = new System.Windows.GridLength(1, System.Windows.GridUnitType.Star) });
-            hg.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition
-                { Width = System.Windows.GridLength.Auto });
-            var title = new System.Windows.Controls.TextBlock
-            {
-                Text = "Equaliser",
-                VerticalAlignment = System.Windows.VerticalAlignment.Center,
-                // Explicit: the global TextBlock style (Inter) beats the
-                // GroupBox header's inherited NType, which shrank the title.
-                FontFamily = (System.Windows.Media.FontFamily)FindResource("NType"),
-                FontSize = 19,
-                Foreground = System.Windows.Media.Brushes.White,
-            };
+            // First preset (Dirac / Balanced) spans the full width above the grid.
             var head = MakeEqPreset(opts[0]);
-            head.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
-            head.Margin = new System.Windows.Thickness(0);
             _eqHead = head;
-            hg.Children.Add(title);
-            hg.Children.Add(head);
-            System.Windows.Controls.Grid.SetColumn(head, 1);
-            EqCard.Header = hg;
-
             EqPresetBox.Children.Clear();
+            EqPresetBox.Children.Add(head);
             bool hasCustomFooter = opts.Count > 0 && opts[^1].Value == d.CustomValue;
             var cells = opts.Skip(1).Take(opts.Count - (hasCustomFooter ? 2 : 1)).ToList();
             // Custom is a standard-size cell completing the last row
@@ -356,9 +336,7 @@ public partial class MainWindow : Window
     /// between them (2*cell - 2*button-margin).</summary>
     private void UpdateEqHeadWidth()
     {
-        if (_eqHead == null) return;
-        double box = EqPresetBox.ActualWidth;
-        if (box > 0) _eqHead.Width = box * 2 / 3 - 8;
+        // Full-width head chip: nothing to size (kept for the resize hook).
     }
 
     private void EqPresetBox_Resize(object sender, SizeChangedEventArgs e) =>
@@ -383,11 +361,7 @@ public partial class MainWindow : Window
             Content = o.Label,
             Tag = o.Value,
             GroupName = "EQPRESET",
-            Style = (System.Windows.Style)FindResource("AncLevel"),
-            FontFamily = (System.Windows.Media.FontFamily)FindResource("Inter"),
-            FontSize = 12,
-            Margin = new Thickness(4),
-            MinHeight = 40,
+            Style = (System.Windows.Style)FindResource("Chip"),
         };
         rb.Checked += EqPreset_Checked;
         return rb;
@@ -407,13 +381,6 @@ public partial class MainWindow : Window
     {
         bool custom = d.IsCustomMode && d.CustomSupported;
         EqSliders.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
-        System.Windows.Controls.Grid.SetRowSpan(EqCard, custom ? 2 : 1);
-        System.Windows.Controls.Grid.SetColumnSpan(FindCard, custom ? 1 : 2);
-        FindCard.Margin = custom
-            ? new Thickness(0, 14, 7, 0)
-            : new Thickness(0, 14, 0, 0);
-        FindButtons.Columns = custom ? 1 : 3;
-        FindButtons.Rows = custom ? 3 : 1;
         if (custom)
         {
             _eqB = d.CustomBass;
@@ -570,8 +537,9 @@ public partial class MainWindow : Window
         });
     }
 
-    private static string Batt(int? v, bool chg) =>
-        !v.HasValue ? "—" : $"{v}%{(chg ? " ⚡" : "")}";
+    // Big dot-matrix number + small unit ("%", "% +" while charging).
+    private static string Batt(int? v) => v.HasValue ? v.Value.ToString() : "—";
+    private static string BattUnit(int? v, bool chg) => !v.HasValue ? "" : chg ? "% +" : "%";
 
     private static string AncSubtitle(AncMode m) => m switch
     {
