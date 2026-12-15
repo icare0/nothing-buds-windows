@@ -16,8 +16,14 @@ public static class Log
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             lock (Gate)
+            {
+                // Rotate at 1 MB: keep the current file and one previous.
+                var fi = new FileInfo(FilePath);
+                if (fi.Exists && fi.Length > 1_000_000)
+                    File.Move(FilePath, Path.ChangeExtension(FilePath, ".old.log"), overwrite: true);
                 File.AppendAllText(FilePath,
                     $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {msg}{Environment.NewLine}");
+            }
         }
         catch { }
     }

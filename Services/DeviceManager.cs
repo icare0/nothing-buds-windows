@@ -44,7 +44,8 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     // can use it the rest of the time.
     private static readonly string SettingsFile = Path.Combine(StoreDir, "settings.json");
     private static readonly TimeSpan ReleaseAfterHidden = TimeSpan.FromSeconds(30);
-    private sealed record Settings(bool ShareWithPhone = true, bool CallEq = true);
+    private sealed record Settings(bool ShareWithPhone = true, bool CallEq = true,
+        bool CallTransparency = true, bool GameLowLag = true, bool ChargeNotify = true);
 
     private bool _shareWithPhone = true;
     public bool ShareWithPhone
@@ -65,6 +66,29 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         get => _callEq;
         set { if (SetField(ref _callEq, value)) SaveSettings(); }
     }
+
+    private bool _callTransparency = true, _gameLowLag = true, _chargeNotify = true;
+    /// <summary>Switch noise control to Transparency during calls (hear your own voice).</summary>
+    public bool CallTransparency
+    {
+        get => _callTransparency;
+        set { if (SetField(ref _callTransparency, value)) SaveSettings(); }
+    }
+    /// <summary>Turn low-lag mode on while a fullscreen game is in the foreground.</summary>
+    public bool GameLowLag
+    {
+        get => _gameLowLag;
+        set { if (SetField(ref _gameLowLag, value)) SaveSettings(); }
+    }
+    /// <summary>Notify when the buds or the case finish charging.</summary>
+    public bool ChargeNotify
+    {
+        get => _chargeNotify;
+        set { if (SetField(ref _chargeNotify, value)) SaveSettings(); }
+    }
+
+    /// <summary>Time-left estimate from the drain rate (fed by the app's battery timer).</summary>
+    public BatteryTracker Battery { get; } = new();
 
     private bool _released;
     /// <summary>True while the PC has handed the control channel to another device.</summary>
@@ -92,6 +116,9 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
             {
                 _shareWithPhone = st.ShareWithPhone;
                 _callEq = st.CallEq;
+                _callTransparency = st.CallTransparency;
+                _gameLowLag = st.GameLowLag;
+                _chargeNotify = st.ChargeNotify;
             }
         }
         catch { }
@@ -102,7 +129,8 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         try
         {
             Directory.CreateDirectory(StoreDir);
-            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new Settings(_shareWithPhone, _callEq)));
+            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new Settings(_shareWithPhone, _callEq,
+                _callTransparency, _gameLowLag, _chargeNotify)));
         }
         catch { }
     }

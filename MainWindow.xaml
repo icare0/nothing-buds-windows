@@ -91,8 +91,10 @@
                                 <ProgressBar x:Name="BattBarR" Minimum="0" Maximum="100" Value="0"/>
                             </StackPanel>
                         </Grid>
+                        <TextBlock x:Name="RemainingText" Text="" Style="{StaticResource Caption}"
+                                   Foreground="#D8D8DC" Margin="0,16,0,0"/>
                         <TextBlock x:Name="BattCaseText" Text="" Style="{StaticResource Caption}"
-                                   Foreground="{StaticResource FaintBrush}" Margin="0,14,0,0"/>
+                                   Foreground="{StaticResource FaintBrush}" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
 
@@ -285,9 +287,28 @@
                               Checked="CallEq_Changed" Unchecked="CallEq_Changed">
                         <StackPanel>
                             <TextBlock Text="Vocals EQ during calls"/>
-                            <TextBlock Text="Teams and other Store apps using the mic" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                            <TextBlock Text="Switches when any app uses a microphone" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </CheckBox>
+                    <Border Style="{StaticResource RowDivider}"/>
+                    <CheckBox x:Name="CallAncCheck"
+                              Checked="CallAnc_Changed" Unchecked="CallAnc_Changed">
+                        <StackPanel>
+                            <TextBlock Text="Transparency during calls"/>
+                            <TextBlock Text="Hear your own voice, back to your mode after" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </CheckBox>
+                    <Border Style="{StaticResource RowDivider}"/>
+                    <CheckBox x:Name="GameLagCheck"
+                              Checked="GameLag_Changed" Unchecked="GameLag_Changed">
+                        <StackPanel>
+                            <TextBlock Text="Low lag for games"/>
+                            <TextBlock Text="While a fullscreen game is in front" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </CheckBox>
+                    <Border Style="{StaticResource RowDivider}"/>
+                    <CheckBox x:Name="ChargeNotifyCheck" Content="Notify when fully charged"
+                              Checked="ChargeNotify_Changed" Unchecked="ChargeNotify_Changed"/>
                     <Button x:Name="ReleaseButton" Content="Hand over to phone now" Click="Release_Click"
                             HorizontalAlignment="Stretch" Margin="0,12,0,0"
                             Style="{StaticResource SecondaryButton}"/>

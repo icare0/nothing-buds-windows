@@ -1,0 +1,86 @@
+<Window x:Class="NothingBuds.TrayFlyout"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NothingBuds" Width="372" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        Foreground="#F2F2F2">
+    <!-- Quick panel above the tray: battery + noise control. Margin leaves room for the shadow. -->
+    <Border Margin="16" CornerRadius="26" Background="#121214" BorderBrush="#232327" BorderThickness="1"
+            Padding="22,20">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.55" Color="Black"/>
+        </Border.Effect>
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="NameText" Text="NothingBuds" FontFamily="{StaticResource NType}" FontSize="20"
+                               TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <Ellipse x:Name="StateDot" Width="6" Height="6" Fill="#F2F2F2" Margin="0,0,7,0"
+                                 VerticalAlignment="Center"/>
+                        <TextBlock x:Name="StateText" Text="—" Style="{StaticResource Caption}"/>
+                    </StackPanel>
+                </StackPanel>
+                <Ellipse Grid.Column="1" Width="8" Height="8" Fill="{StaticResource RedBrush}"
+                         VerticalAlignment="Top" Margin="0,6,2,0"/>
+            </Grid>
+
+            <!-- Battery: L / R / Case, or one Windows value while the phone has the buds -->
+            <UniformGrid x:Name="BattGrid" Columns="3" Margin="0,18,0,0">
+                <StackPanel x:Name="ColL">
+                    <TextBlock x:Name="LabelL" Text="LEFT" FontFamily="{StaticResource NDot}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Margin="0,3,0,0">
+                        <Run x:Name="ValL" Text="—" FontFamily="{StaticResource NDot}" FontSize="32"/><Run
+                             x:Name="UnitL" Text="" FontFamily="{StaticResource NDot}" FontSize="13"
+                             Foreground="{StaticResource MutedBrush}"/>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel x:Name="ColR">
+                    <TextBlock Text="RIGHT" FontFamily="{StaticResource NDot}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Margin="0,3,0,0">
+                        <Run x:Name="ValR" Text="—" FontFamily="{StaticResource NDot}" FontSize="32"/><Run
+                             x:Name="UnitR" Text="" FontFamily="{StaticResource NDot}" FontSize="13"
+                             Foreground="{StaticResource MutedBrush}"/>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel x:Name="ColC">
+                    <TextBlock Text="CASE" FontFamily="{StaticResource NDot}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Margin="0,3,0,0">
+                        <Run x:Name="ValC" Text="—" FontFamily="{StaticResource NDot}" FontSize="32"
+                             Foreground="{StaticResource FaintBrush}"/><Run
+                             x:Name="UnitC" Text="" FontFamily="{StaticResource NDot}" FontSize="13"
+                             Foreground="{StaticResource MutedBrush}"/>
+                    </TextBlock>
+                </StackPanel>
+            </UniformGrid>
+            <TextBlock x:Name="RemainingText" Text="" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+
+            <!-- Noise control -->
+            <TextBlock Text="NOISE CONTROL" FontFamily="{StaticResource NDot}" FontSize="11"
+                       Foreground="{StaticResource MutedBrush}" Margin="0,18,0,8"/>
+            <Border Style="{StaticResource SegmentTrack}">
+                <UniformGrid Columns="4">
+                    <RadioButton x:Name="ModeNc" Content="ANC" GroupName="FLYANC" Tag="High"
+                                 Style="{StaticResource AncLevel}" Click="Mode_Click"/>
+                    <RadioButton x:Name="ModeAd" Content="Adaptive" GroupName="FLYANC" Tag="Adaptive"
+                                 Style="{StaticResource AncLevel}" Click="Mode_Click"/>
+                    <RadioButton x:Name="ModeTr" Content="Transp." GroupName="FLYANC" Tag="Transparency"
+                                 Style="{StaticResource AncLevel}" Click="Mode_Click" ToolTip="Transparency"/>
+                    <RadioButton x:Name="ModeOff" Content="Off" GroupName="FLYANC" Tag="Off"
+                                 Style="{StaticResource AncLevel}" Click="Mode_Click"/>
+                </UniformGrid>
+            </Border>
+
+            <Button Content="Open NothingBuds" Click="Open_Click" Style="{StaticResource SecondaryButton}"
+                    HorizontalAlignment="Stretch" Margin="0,16,0,0"/>
+        </StackPanel>
+    </Border>
+</Window>

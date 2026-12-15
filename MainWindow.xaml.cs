@@ -38,6 +38,9 @@ public partial class MainWindow : Window
         try { AutoStartCheck.IsChecked = AutoStart.IsEnabled(); } catch { }
         ShareCheck.IsChecked = _devices.ShareWithPhone;
         CallEqCheck.IsChecked = _devices.CallEq;
+        CallAncCheck.IsChecked = _devices.CallTransparency;
+        GameLagCheck.IsChecked = _devices.GameLowLag;
+        ChargeNotifyCheck.IsChecked = _devices.ChargeNotify;
         _syncing = false;
 
         _devices.Changed += RefreshAll;
@@ -143,6 +146,7 @@ public partial class MainWindow : Window
                 BattLUnit.Text = BattRUnit.Text = "";
                 BattBarL.Value = BattBarR.Value = 0;
                 BattCaseText.Text = "";
+                RemainingText.Text = "";
                 AncSub.Text = "—";
                 BassSub.Text = "—";
                 return;
@@ -165,6 +169,9 @@ public partial class MainWindow : Window
             BattCaseText.Text = d.BatteryCase.HasValue
                 ? $"Case  {d.BatteryCase}%{(d.ChargingCase ? "  ·  charging" : "")}"
                 : live ? "Case  ·  place a bud inside to read it" : "";
+
+            var timeLeft = _devices.Battery.TimeLeft();
+            RemainingText.Text = live && timeLeft is TimeSpan tl ? Services.BatteryTracker.Format(tl, false) : "";
 
             // Feature gating per model profile.
             NoiseCard.Visibility = p.HasAnc ? Visibility.Visible : Visibility.Collapsed;
@@ -772,6 +779,24 @@ public partial class MainWindow : Window
     {
         if (_syncing) return;
         _devices.ShareWithPhone = ShareCheck.IsChecked.GetValueOrDefault();
+    }
+
+    private void CallAnc_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        _devices.CallTransparency = CallAncCheck.IsChecked.GetValueOrDefault();
+    }
+
+    private void GameLag_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        _devices.GameLowLag = GameLagCheck.IsChecked.GetValueOrDefault();
+    }
+
+    private void ChargeNotify_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        _devices.ChargeNotify = ChargeNotifyCheck.IsChecked.GetValueOrDefault();
     }
 
     private void CallEq_Changed(object sender, RoutedEventArgs e)

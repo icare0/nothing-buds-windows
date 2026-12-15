@@ -10,12 +10,14 @@ public partial class App : System.Windows.Application
 {
     private System.Windows.Forms.NotifyIcon? _tray;
     private MainWindow? _main;
+    private TrayFlyout? _flyout;
     public DeviceManager Devices { get; } = new();
 
     // Single instance: two copies would fight over the buds' only control channel.
     // A second launch (Start menu, autostart) just asks the running one to show its window.
     private static System.Threading.Mutex? _instanceMutex;
     private const string ShowEventName = @"Local\NothingBuds.Show";
+    private const string PanelEventName = @"Local\NothingBuds.Panel";
 
     protected override async void OnStartup(System.Windows.StartupEventArgs e)
     {
@@ -24,7 +26,9 @@ public partial class App : System.Windows.Application
         {
             try
             {
-                using var show = System.Threading.EventWaitHandle.OpenExisting(ShowEventName);
+                // "--panel" opens the quick panel (handy for a shortcut or hotkey tool).
+                using var show = System.Threading.EventWaitHandle.OpenExisting(
+                    e.Args.Contains("--panel") ? PanelEventName : ShowEventName);
                 if (!e.Args.Contains("--minimized")) show.Set();
             }
             catch { }
@@ -34,6 +38,9 @@ public partial class App : System.Windows.Application
         var showRequest = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, ShowEventName);
         new Thread(() => { while (showRequest.WaitOne()) Dispatcher.Invoke(ShowCentered); })
             { IsBackground = true, Name = "show-request" }.Start();
+        var panelRequest = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, PanelEventName);
+        new Thread(() => { while (panelRequest.WaitOne()) Dispatcher.Invoke(() => _flyout?.Toggle()); })
+            { IsBackground = true, Name = "panel-request" }.Start();
 
         base.OnStartup(e);
         Log.Info("OnStartup");
@@ -50,6 +57,7 @@ public partial class App : System.Windows.Application
 
         _main = new MainWindow(Devices);
         _main.Hide();
+        _flyout = new TrayFlyout(Devices, () => _windowsBattery, ShowCentered);
 
         SetupTray();
 
@@ -76,6 +84,7 @@ public partial class App : System.Windows.Application
         _batteryTimer.Start();
 
         _calls.CallStateChanged += OnCallStateChanged;
+        _games.GameStateChanged += OnGameStateChanged;
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, ev) =>
         {
             if (ev.Category == Microsoft.Win32.UserPreferenceCategory.General)
@@ -98,14 +107,21 @@ public partial class App : System.Windows.Application
             _windowsBattery = null;
             CheckLow("left", "Left earbud", a.BatteryLeft, a.ChargingLeft);
             CheckLow("right", "Right earbud", a.BatteryRight, a.ChargingRight);
+            int? lowest = new[] { a.BatteryLeft, a.BatteryRight }.Where(v => v.HasValue).Min();
+            bool charging = a.ChargingLeft || a.ChargingRight;
+            Devices.Battery.Sample(a.Mac, lowest, charging);
+            CheckFull("buds", "Earbuds", lowest, charging);
+            CheckFull("case", "Case", a.BatteryCase, a.ChargingCase);
         }
         else if (Devices.Remembered.Count > 0)
         {
             var mac = Devices.Remembered.OrderByDescending(r => r.LastConnected).First().Mac;
             _windowsBattery = WindowsBattery.Read(mac);
             CheckLow("buds", "Earbuds", _windowsBattery, false);
+            Devices.Battery.Sample(mac, _windowsBattery, false);
         }
         UpdateTrayText();
+        if (_flyout?.IsVisible == true) _flyout.Refresh();
     }
 
     private void CheckLow(string key, string label, int? level, bool charging)
@@ -118,17 +134,62 @@ public partial class App : System.Windows.Application
             System.Windows.Forms.ToolTipIcon.Warning);
     }
 
+    // Notifies once when something that was seen charging reaches 100 %.
+    private readonly HashSet<string> _chargingSeen = new();
+    private void CheckFull(string key, string label, int? level, bool charging)
+    {
+        if (level is not int v) return;
+        if (v < 100) { if (charging) _chargingSeen.Add(key); return; }
+        if (!_chargingSeen.Remove(key) || !Devices.ChargeNotify) return;
+        Log.Info($"Fully charged: {label}");
+        _tray?.ShowBalloonTip(6000, "Fully charged", $"{label}: 100 %.", System.Windows.Forms.ToolTipIcon.Info);
+    }
+
+    // ----- low lag while gaming -----
+    private readonly GameWatcher _games = new();
+    private bool _latencyByGame;
+
+    private async void OnGameStateChanged(bool inGame, string? game)
+    {
+        if (Devices.Remembered.Count == 0) return;
+        if (inGame && Devices.GameLowLag)
+        {
+            await Devices.RunOnBudsAsync(async d =>
+            {
+                if (d.Latency) return; // already on: leave it on afterwards too
+                _latencyByGame = true;
+                await d.SetLatencyAsync(true);
+                Log.Info($"Low lag on for {game}");
+            });
+        }
+        else if (!inGame && _latencyByGame)
+        {
+            _latencyByGame = false;
+            await Devices.RunOnBudsAsync(d => d.SetLatencyAsync(false));
+            Log.Info("Low lag restored to off");
+        }
+    }
+
     // ----- voice EQ during calls -----
     private readonly CallWatcher _calls = new();
     private int? _eqBeforeCall;
+    private NothingBuds.Bluetooth.AncMode? _ancBeforeCall;
 
     private async void OnCallStateChanged(bool inCall)
     {
-        if (!Devices.CallEq || Devices.Remembered.Count == 0) return;
+        if ((!Devices.CallEq && !Devices.CallTransparency) || Devices.Remembered.Count == 0) return;
         if (inCall)
         {
             await Devices.RunOnBudsAsync(async d =>
             {
+                if (Devices.CallTransparency && d.Profile.HasAnc &&
+                    d.Anc != NothingBuds.Bluetooth.AncMode.Transparency)
+                {
+                    _ancBeforeCall = d.Anc;
+                    await d.SetAncAsync(NothingBuds.Bluetooth.AncMode.Transparency);
+                    Log.Info($"Call ANC: {_ancBeforeCall} -> Transparency");
+                }
+                if (!Devices.CallEq) return;
                 int voice = d.ActiveEq == NothingBuds.Bluetooth.EqStyle.Listening
                     ? (int)NothingBuds.Bluetooth.ListeningPreset.Vocals : 1; // legacy "Voice"
                 if (d.EqValue == voice) return; // already voice: nothing to restore later
@@ -137,11 +198,18 @@ public partial class App : System.Windows.Application
                 Log.Info($"Call EQ: {_eqBeforeCall} -> {voice}");
             });
         }
-        else if (_eqBeforeCall is int previous)
+        else if (_eqBeforeCall.HasValue || _ancBeforeCall.HasValue)
         {
+            int? eq = _eqBeforeCall;
+            var anc = _ancBeforeCall;
             _eqBeforeCall = null;
-            await Devices.RunOnBudsAsync(d => d.SetEqAsync(previous));
-            Log.Info($"Call EQ restored: {previous}");
+            _ancBeforeCall = null;
+            await Devices.RunOnBudsAsync(async d =>
+            {
+                if (eq is int e) await d.SetEqAsync(e);
+                if (anc is NothingBuds.Bluetooth.AncMode m) await d.SetAncAsync(m);
+            });
+            Log.Info($"Call settings restored: eq={eq} anc={anc}");
         }
     }
 
@@ -153,12 +221,17 @@ public partial class App : System.Windows.Application
             Text = "NothingBuds",
             Visible = true,
         };
-        _tray.Click += (_, ev) =>
+        // Left click: quick panel. Double click: the full window.
+        _tray.MouseClick += (_, ev) =>
         {
-            if (ev is System.Windows.Forms.MouseEventArgs me && me.Button == System.Windows.Forms.MouseButtons.Left)
-                Dispatcher.Invoke(ShowCentered);
+            if (ev.Button == System.Windows.Forms.MouseButtons.Left)
+                Dispatcher.Invoke(() => _flyout?.Toggle());
         };
-        _tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowCentered);
+        _tray.MouseDoubleClick += (_, ev) =>
+        {
+            if (ev.Button == System.Windows.Forms.MouseButtons.Left)
+                Dispatcher.Invoke(() => { _flyout?.Hide(); ShowCentered(); });
+        };
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Open", null, (_, _) => Dispatcher.Invoke(ShowCentered));
         // Noise control straight from the tray (borrows the buds if the phone has them)
@@ -201,9 +274,10 @@ public partial class App : System.Windows.Application
         if (_tray == null) return;
         var a = Devices.ActiveDevice;
         string win = _windowsBattery is int wb ? $" ({wb}%)" : "";
+        string left = Devices.Battery.TimeLeft() is TimeSpan t ? $" - {BatteryTracker.Format(t, true)} left" : "";
         _tray.Text = Devices.Released ? $"NothingBuds - shared with phone{win}"
             : a != null && a.Connected
-            ? $"NothingBuds - {a.Name} (L:{a.BatteryLeft?.ToString() ?? "-"}% R:{a.BatteryRight?.ToString() ?? "-"}%)"
+            ? $"{a.Name} - L {a.BatteryLeft?.ToString() ?? "-"}% R {a.BatteryRight?.ToString() ?? "-"}%{left}"
             : $"NothingBuds - disconnected{win}";
         if (_tray.Text.Length >= 64) _tray.Text = _tray.Text[..63];
         UpdateTrayIcon(a);
@@ -332,6 +406,7 @@ public partial class App : System.Windows.Application
     private void Quit()
     {
         _calls.Dispose();
+        _games.Dispose();
         if (_tray != null) _tray.Visible = false;
         Devices.Dispose();
         _tray?.Dispose();

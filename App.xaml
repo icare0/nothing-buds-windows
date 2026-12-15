@@ -60,7 +60,7 @@
         <!-- Small uppercase dot-matrix section title -->
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource NDot}"/>
-            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontSize" Value="16"/>
             <Setter Property="Foreground" Value="#F2F2F2"/>
         </Style>
         <Style x:Key="Caption" TargetType="TextBlock">
@@ -68,6 +68,12 @@
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
+            <Style.Triggers>
+                <!-- Empty status lines take no room -->
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style TargetType="TextBlock">
@@ -464,6 +470,14 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Margin" Value="0,0,0,12"/>
             <Setter Property="Padding" Value="22,20"/>
+            <!-- Explicit TextBlock: the global Inter style would otherwise win over NDot -->
+            <Setter Property="HeaderTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" Style="{StaticResource SectionTitle}"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="GroupBox">
@@ -471,10 +485,8 @@
                                 CornerRadius="28" Padding="{TemplateBinding Padding}">
                             <StackPanel>
                                 <ContentPresenter Content="{TemplateBinding Header}"
-                                                  TextElement.FontFamily="{StaticResource NDot}"
-                                                  TextElement.FontSize="15"
-                                                  TextElement.Foreground="#F2F2F2"
-                                                  Margin="0,0,0,4"/>
+                                                  ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                                  Margin="0,0,0,6"/>
                                 <ContentPresenter/>
                             </StackPanel>
                         </Border>

@@ -37,7 +37,25 @@ public sealed class CallWatcher : IDisposable
         try { CallStateChanged?.Invoke(call); } catch (Exception ex) { Log.Info("Call handler: " + ex.Message); }
     }
 
-    public static bool IsMicInUse()
+    private string? _lastApps;
+
+    /// <summary>Any app holding a microphone: live audio sessions (all apps) or the
+    /// privacy registry (Store apps), whichever sees it.</summary>
+    public bool IsMicInUse()
+    {
+        var pids = MicSessions.ActiveCaptureProcesses();
+        if (pids.Count > 0)
+        {
+            string apps = string.Join(", ", pids.Select(p =>
+            { try { return System.Diagnostics.Process.GetProcessById(p).ProcessName; } catch { return p.ToString(); } }).Distinct());
+            if (apps != _lastApps) { _lastApps = apps; Log.Info("Mic in use by: " + apps); }
+            return true;
+        }
+        _lastApps = null;
+        return IsMicInUseRegistry();
+    }
+
+    public static bool IsMicInUseRegistry()
     {
         try
         {
