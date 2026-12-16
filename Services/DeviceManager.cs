@@ -10,7 +10,11 @@ using System.Text.Json;
 
 namespace NothingBuds.Services;
 
-public sealed record RememberedDevice(string Mac, string Name, string BaseModel, string SelectedColor, DateTime LastConnected, bool LatencyOn = false);
+public sealed record RememberedDevice(string Mac, string Name, string BaseModel, string SelectedColor, DateTime LastConnected, bool LatencyOn = false, string Alias = "")
+{
+    /// <summary>What the app shows: the user's name for the buds, else their Bluetooth name.</summary>
+    public string Shown => string.IsNullOrWhiteSpace(Alias) ? Name : Alias;
+}
 
 public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
 {
@@ -348,7 +352,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
                             ? DeviceCatalog.Resolve(d.Name).ModelId : d.BaseModel;
                         _remembered.Add(new RememberedDevice(
                             BluetoothEndPoint.Normalize(d.Mac), d.Name, model,
-                            d.SelectedColor ?? "", d.LastConnected, d.LatencyOn));
+                            d.SelectedColor ?? "", d.LastConnected, d.LatencyOn, d.Alias ?? ""));
                     }
             }
         }
@@ -370,8 +374,9 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         mac = BluetoothEndPoint.Normalize(mac);
         string keepColor = _remembered.FirstOrDefault(d => d.Mac == mac)?.SelectedColor ?? "";
         bool keepLatency = _remembered.FirstOrDefault(d => d.Mac == mac)?.LatencyOn ?? false;
+        string keepAlias = _remembered.FirstOrDefault(d => d.Mac == mac)?.Alias ?? "";
         _remembered.RemoveAll(d => d.Mac == mac);
-        _remembered.Add(new RememberedDevice(mac, name, baseModel, keepColor, DateTime.UtcNow, keepLatency));
+        _remembered.Add(new RememberedDevice(mac, name, baseModel, keepColor, DateTime.UtcNow, keepLatency, keepAlias));
         Save(); Changed?.Invoke();
     }
 
@@ -385,6 +390,20 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
             Save();
         }
     }
+    /// <summary>Gives the buds a name of the user's choice; empty goes back to the model name.</summary>
+    public void Rename(string mac, string alias)
+    {
+        mac = BluetoothEndPoint.Normalize(mac);
+        alias = alias?.Trim() ?? "";
+        int i = _remembered.FindIndex(d => d.Mac == mac);
+        if (i < 0) return;
+        _remembered[i] = _remembered[i] with { Alias = alias };
+        Save();
+        foreach (var d in ConnectedDevices.Where(d => d.Mac == mac)) d.Alias = alias;
+        Log.Info($"Renamed {mac} to '{alias}'");
+        Changed?.Invoke();
+    }
+
     public bool LatencyFor(string mac)
         => _remembered.FirstOrDefault(d => d.Mac == BluetoothEndPoint.Normalize(mac))?.LatencyOn ?? false;
     public void RememberLatency(string mac, bool on)
@@ -461,6 +480,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         }
         var dev = new EarDevice(r.Mac, r.Name);
         dev.ApplyModel(r.BaseModel);
+        dev.Alias = r.Alias;
         if (!string.IsNullOrEmpty(r.SelectedColor) &&
             dev.Profile.Colors.Contains(r.SelectedColor))
             dev.SelectedColor = r.SelectedColor;

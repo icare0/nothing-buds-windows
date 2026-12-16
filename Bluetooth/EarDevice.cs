@@ -19,7 +19,17 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
     private readonly SynchronizationContext? _ctx = SynchronizationContext.Current;
 
     public string Mac { get; }
+    /// <summary>Bluetooth name, as Windows knows it (used to find the audio output).</summary>
     public string Name { get; set; }
+
+    private string _alias = "";
+    /// <summary>Name the user gave the buds in the app; empty = the model name.</summary>
+    public string Alias
+    {
+        get => _alias;
+        set { if (Set(ref _alias, value?.Trim() ?? "")) OnPropertyChanged(nameof(DisplayName)); }
+    }
+    public string DisplayName => string.IsNullOrWhiteSpace(_alias) ? Profile.MarketingName : _alias;
     public DeviceProfile Profile { get; private set; }
     public string BaseModel => Profile.ModelId;
 

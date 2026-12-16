@@ -69,7 +69,7 @@ public partial class TrayFlyout : Window
     {
         var d = _devices.ActiveDevice;
         bool live = d != null && d.Connected;
-        NameText.Text = d?.Profile.MarketingName
+        NameText.Text = d?.DisplayName
             ?? _devices.Remembered.OrderByDescending(r => r.LastConnected).FirstOrDefault()?.Name
             ?? "NothingBuds";
         StateText.Text = Loc.T(live ? "Connected" : _devices.Released ? "Shared with phone" : "Not connected");

@@ -197,7 +197,7 @@ public partial class App : System.Windows.Application
                              && _main.WindowState != System.Windows.WindowState.Minimized;
         bool show = Devices.ChangePopup && !windowInFront && _flyout?.IsVisible != true;
         Log.Info($"Pop-up: {big} {(show ? "shown" : "skipped (window in front or turned off)")}");
-        if (show) Bubble(big, d.Profile.MarketingName);
+        if (show) Bubble(big, d.DisplayName);
     }
 
     private bool WindowInFront() =>
@@ -221,7 +221,7 @@ public partial class App : System.Windows.Application
             small = (Loc.French ? $"G {P(d.BatteryLeft)}   D {P(d.BatteryRight)}" : $"L {P(d.BatteryLeft)}   R {P(d.BatteryRight)}")
                     + (d.BatteryCase.HasValue ? $"   {Loc.T("Case")} {d.BatteryCase}%" : "");
         }
-        else small = WindowsBattery.Read(mac) is int w ? $"{w}%" : (d?.Profile.MarketingName ?? name);
+        else small = WindowsBattery.Read(mac) is int w ? $"{w}%" : (d?.DisplayName ?? name);
         Log.Info($"Pop-up: CONNECTED {small}");
         Bubble(Loc.T("CONNECTED"), small);
     }
@@ -263,7 +263,7 @@ public partial class App : System.Windows.Application
         if (charging || v >= BatteryRearm) { _lowWarned.Remove(key); return; }
         if (v > LowBattery || !_lowWarned.Add(key)) return;
         Log.Info($"Low battery: {label} {v}%");
-        string name = Devices.ActiveDevice?.Profile.MarketingName ?? "NothingBuds";
+        string name = Devices.ActiveDevice?.DisplayName ?? "NothingBuds";
         // The dot-matrix pop-up, red; the Windows notification if pop-ups are off.
         string side = key switch { "left" => Loc.T("LEFT"), "right" => Loc.T("RIGHT"), _ => Loc.T("BUDS") };
         if (Devices.ChangePopup) Bubble($"{side} · {v}%", $"{name} · {Loc.T("low battery")}", alert: true);
@@ -458,7 +458,7 @@ public partial class App : System.Windows.Application
             ? (Loc.French ? $" - {BatteryTracker.Format(t, true)} restantes" : $" - {BatteryTracker.Format(t, true)} left") : "";
         _tray.Text = Devices.Released ? $"NothingBuds - {(Loc.French ? "partagé avec le téléphone" : "shared with phone")}{win}"
             : a != null && a.Connected
-            ? $"{a.Name} - L {a.BatteryLeft?.ToString() ?? "-"}% R {a.BatteryRight?.ToString() ?? "-"}%{left}"
+            ? $"{a.DisplayName} - L {a.BatteryLeft?.ToString() ?? "-"}% R {a.BatteryRight?.ToString() ?? "-"}%{left}"
             : $"NothingBuds - {(Loc.French ? "déconnecté" : "disconnected")}{win}";
         if (_tray.Text.Length >= 64) _tray.Text = _tray.Text[..63];
         UpdateTrayIcon(a);

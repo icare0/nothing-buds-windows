@@ -39,6 +39,7 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 - L'appli prévient quand une nouvelle version est disponible sur GitHub (bouton « Télécharger » dans Réglages).
 - Estimation du temps restant.
 - Interface en français si Windows est en français, en anglais sinon.
+- Renommer ses écouteurs dans Réglages › Appareils (le nom s'affiche partout dans l'appli).
 - Volume des écouteurs en points dans le mini-panneau (clic, glisser ou molette).
 - Clic sur la barre de progression de la musique pour avancer ou reculer (si l'appli qui joue l'accepte).
 - Pendant les appels (toutes les applis qui utilisent le micro) : EQ Vocals et Transparence, puis retour aux réglages d'avant.

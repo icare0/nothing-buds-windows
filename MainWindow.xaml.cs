@@ -100,7 +100,7 @@ public partial class MainWindow : Window
 
         RememberedList.ItemsSource = null;
         RememberedList.ItemsSource =
-            _devices.Remembered.Select(r => $"{r.Name}  ({r.Mac})").ToList();
+            _devices.Remembered.Select(r => $"{r.Shown}  ({r.Mac})").ToList();
 
         var active = _devices.ActiveDevice;
         if (_bound != active)
@@ -160,7 +160,7 @@ public partial class MainWindow : Window
                 return;
             }
             var p = d.Profile;
-            DeviceNameText.Text = p.MarketingName;
+            DeviceNameText.Text = d.DisplayName;
             StatusText.Text = Services.Loc.T(live ? "Connected" : "Disconnected, retrying…");
             FirmwareText.Text = Services.Loc.T(string.IsNullOrEmpty(d.Firmware) ? "Firmware: -" : $"Firmware: {d.Firmware}")
                 + (string.IsNullOrEmpty(d.SerialNumber) ? "" : $"  ·  S/N {d.SerialNumber}");
@@ -989,6 +989,51 @@ public partial class MainWindow : Window
             ? (Services.Loc.French ? $"{pick.Name} ajouté, connexion auto au prochain lancement." : $"Added {pick.Name}, will auto-connect next launch.")
             : Services.Loc.T("Connect failed.");
         ScanResults.Visibility = Visibility.Collapsed;
+    }
+
+    // ----- rename -----
+    private RememberedDevice? _renaming;
+
+    private RememberedDevice? SelectedOrActive()
+    {
+        var all = _devices.Remembered.ToList();
+        int i = RememberedList.SelectedIndex;
+        if (i >= 0 && i < all.Count) return all[i];
+        var mac = _devices.ActiveDevice?.Mac;
+        return all.FirstOrDefault(r => r.Mac == mac) ?? (all.Count == 1 ? all[0] : null);
+    }
+
+    private void RenameDevice_Click(object sender, RoutedEventArgs e)
+    {
+        _renaming = SelectedOrActive();
+        if (_renaming == null) return;
+        var live = _devices.ConnectedDevices.FirstOrDefault(d => d.Mac == _renaming.Mac);
+        RenameBox.Text = string.IsNullOrWhiteSpace(_renaming.Alias) ? (live?.DisplayName ?? _renaming.Name) : _renaming.Alias;
+        RenameRow.Visibility = Visibility.Visible;
+        RenameBox.Focus();
+        RenameBox.SelectAll();
+    }
+
+    private void RenameSave_Click(object sender, RoutedEventArgs e) => FinishRename(true);
+
+    private void RenameBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) { FinishRename(true); e.Handled = true; }
+        else if (e.Key == System.Windows.Input.Key.Escape) { FinishRename(false); e.Handled = true; }
+    }
+
+    private void FinishRename(bool save)
+    {
+        if (save && _renaming != null)
+        {
+            // Typing the model name back (or nothing) returns to the default.
+            var live = _devices.ConnectedDevices.FirstOrDefault(d => d.Mac == _renaming.Mac);
+            string text = RenameBox.Text.Trim();
+            if (text == (live?.Profile.MarketingName ?? "") || text == _renaming.Name) text = "";
+            _devices.Rename(_renaming.Mac, text);
+        }
+        _renaming = null;
+        RenameRow.Visibility = Visibility.Collapsed;
     }
 
     private void RemoveDevice_Click(object sender, RoutedEventArgs e)

@@ -41,7 +41,7 @@
                 <StackPanel x:Name="PageHome">
                     <!-- Multi-device switch -->
                     <GroupBox x:Name="DeviceSwitcherPanel" Visibility="Collapsed" Header="ACTIVE DEVICE">
-                        <ComboBox x:Name="DeviceCombo" DisplayMemberPath="Name" Margin="0,8,0,0"
+                        <ComboBox x:Name="DeviceCombo" DisplayMemberPath="DisplayName" Margin="0,8,0,0"
                                   SelectionChanged="DeviceCombo_SelectionChanged"
                                   DropDownOpened="DeviceCombo_Opened" DropDownClosed="DeviceCombo_Closed"
                                   PreviewKeyDown="Combo_EscMark"/>
@@ -450,8 +450,21 @@
                                             VerticalAlignment="Center"/>
                                 <TextBlock Text="Colour" VerticalAlignment="Center"/>
                             </DockPanel>
-                            <UniformGrid Columns="2" Margin="-4,8,-4,0">
+                            <!-- Rename: shown by the Rename button, Enter saves, Escape cancels -->
+                            <Grid x:Name="RenameRow" Margin="0,8,0,0" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="RenameBox" Style="{StaticResource TextInput}" MaxLength="32"
+                                         KeyDown="RenameBox_KeyDown"/>
+                                <Button Grid.Column="1" Content="OK" Click="RenameSave_Click" Margin="8,0,0,0"
+                                        Padding="22,0" Style="{StaticResource SecondaryButton}"/>
+                            </Grid>
+                            <UniformGrid Columns="3" Margin="-4,8,-4,0">
                                 <Button x:Name="AddDeviceButton" Content="Add device" Click="AddDevice_Click"/>
+                                <Button Content="Rename" Click="RenameDevice_Click"
+                                        Style="{StaticResource SecondaryButton}"/>
                                 <Button x:Name="RemoveDeviceButton" Content="Forget" Click="RemoveDevice_Click"
                                         Style="{StaticResource SecondaryButton}"/>
                             </UniformGrid>

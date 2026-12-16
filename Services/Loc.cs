@@ -78,7 +78,7 @@ public static class Loc
         ["No device"] = "Aucun appareil", ["My devices"] = "Mes appareils", ["Connected"] = "Connecté",
         ["Disconnected"] = "Déconnecté", ["Not connected"] = "Non connecté",
         ["Disconnected, retrying…"] = "Déconnecté, nouvel essai…",
-        ["Case  ·  place a bud inside to read it"] = "Boîtier  ·  mets un écouteur dedans pour le lire",
+        ["Case  ·  place a bud inside to read it"] = "Boîtier  ·  mets un écouteur dedans",
         ["Shared with phone"] = "Partagé avec le téléphone",
         ["Previous"] = "Précédent", ["Next"] = "Suivant", ["Play / pause"] = "Lecture / pause",
         ["Click to jump"] = "Clique pour aller à ce moment", ["Refresh (F5)"] = "Actualiser (F5)",
@@ -113,7 +113,7 @@ public static class Loc
         ["Remove"] = "Supprimer", ["Don't change"] = "Ne pas changer",
         ["Low lag"] = "Faible latence", ["Normal lag"] = "Latence normale",
         // settings
-        ["Add device"] = "Ajouter", ["Forget"] = "Oublier", ["Colour"] = "Couleur",
+        ["Add device"] = "Ajouter", ["Rename"] = "Renommer", ["Forget"] = "Oublier", ["Colour"] = "Couleur",
         ["Two devices at once"] = "Deux appareils à la fois",
         ["This PC and your phone, the buds follow what plays"] = "Ce PC et ton téléphone, les écouteurs suivent ce qui joue",
         ["Off: the buds stay with one device at a time."] = "Désactivé : les écouteurs restent sur un seul appareil.",
