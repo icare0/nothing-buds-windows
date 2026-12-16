@@ -175,7 +175,7 @@ public partial class MainWindow : Window
             BattBarR.Value = d.BatteryRight ?? 0;
             // The buds only report the case battery while at least one bud sits in it.
             BattCaseText.Text = d.BatteryCase.HasValue
-                ? $"Case  {d.BatteryCase}%{(d.ChargingCase ? "  ·  charging" : "")}"
+                ? $"{Services.Loc.T("Case")}  {d.BatteryCase}%{(d.ChargingCase ? "  ·  " + Services.Loc.T("charging") : "")}"
                 : live ? Services.Loc.T("Case  ·  place a bud inside to read it") : "";
 
             var timeLeft = _devices.Battery.TimeLeft();
@@ -959,7 +959,8 @@ public partial class MainWindow : Window
             var silent = _devices.LastScanUnreachable;
             if (_lastScan.Count == 0 && silent.Count > 0)
             {
-                ScanStatus.Text = $"Found {string.Join(", ", silent.Select(s => s.Name).Distinct())} but it did not answer. " +
+                ScanStatus.Text = (Services.Loc.French ? $"{string.Join(", ", silent.Select(s => s.Name).Distinct())} trouvé mais ne répond pas. "
+                                         : $"Found {string.Join(", ", silent.Select(s => s.Name).Distinct())} but it did not answer. ") +
                     Services.Loc.T("Only one app can control the buds at a time: close Nothing X on your phone (or turn its Bluetooth off), open the case, then scan again.");
                 ScanResults.Visibility = Visibility.Collapsed;
             }
@@ -970,7 +971,8 @@ public partial class MainWindow : Window
             }
             else
             {
-                ScanStatus.Text = $"Found {_lastScan.Count}: double-click to remember + connect.";
+                ScanStatus.Text = Services.Loc.French ? $"{_lastScan.Count} trouvé(s) : double-clique pour l'ajouter et le connecter."
+                                                   : $"Found {_lastScan.Count}: double-click to remember + connect.";
                 ScanResults.ItemsSource = _lastScan.Select(s => $"{s.Name}  ({s.Mac})").ToList();
                 ScanResults.Visibility = Visibility.Visible;
             }
@@ -983,7 +985,7 @@ public partial class MainWindow : Window
         int i = ScanResults.SelectedIndex;
         if (i < 0 || i >= _lastScan.Count) return;
         var pick = _lastScan[i];
-        ScanStatus.Text = $"Connecting to {pick.Name}…";
+        ScanStatus.Text = Services.Loc.French ? $"Connexion à {pick.Name}…" : $"Connecting to {pick.Name}…";
         var dev = await _devices.AddAndConnectAsync(pick);
         ScanStatus.Text = dev != null
             ? (Services.Loc.French ? $"{pick.Name} ajouté, connexion auto au prochain lancement." : $"Added {pick.Name}, will auto-connect next launch.")

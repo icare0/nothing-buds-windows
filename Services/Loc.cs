@@ -145,6 +145,6 @@ public static class Loc
         ["Low battery"] = "Batterie faible", ["Fully charged"] = "Charge complète",
         ["Left earbud"] = "Écouteur gauche", ["Right earbud"] = "Écouteur droit", ["Earbuds"] = "Écouteurs", ["Case"] = "Boîtier",
         ["TRANSPARENCY"] = "TRANSPARENCE", ["NOISE CONTROL OFF"] = "BRUIT : DÉSACTIVÉ", ["CONNECTED"] = "CONNECTÉ",
-        ["low battery"] = "batterie faible",
+        ["low battery"] = "batterie faible", ["charging"] = "en charge",
     };
 }
