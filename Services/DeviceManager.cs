@@ -45,7 +45,8 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     private static readonly string SettingsFile = Path.Combine(StoreDir, "settings.json");
     private static readonly TimeSpan ReleaseAfterHidden = TimeSpan.FromSeconds(30);
     private sealed record Settings(bool ShareWithPhone = true, bool CallEq = true,
-        bool CallTransparency = true, bool GameLowLag = true, bool ChargeNotify = true);
+        bool CallTransparency = true, bool GameLowLag = true, bool ChargeNotify = true,
+        bool SoundFollowsBuds = true, List<AppProfile>? Profiles = null);
 
     private bool _shareWithPhone = true;
     public bool ShareWithPhone
@@ -87,6 +88,29 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         set { if (SetField(ref _chargeNotify, value)) SaveSettings(); }
     }
 
+    private bool _soundFollowsBuds = true;
+    /// <summary>Make the buds Windows' default output the moment they connect.</summary>
+    public bool SoundFollowsBuds
+    {
+        get => _soundFollowsBuds;
+        set { if (SetField(ref _soundFollowsBuds, value)) SaveSettings(); }
+    }
+
+    private List<AppProfile> _profiles = new();
+    /// <summary>Per-app sound profiles, applied while that app is in the foreground.</summary>
+    public IReadOnlyList<AppProfile> Profiles => _profiles;
+    public void SaveProfile(AppProfile p)
+    {
+        _profiles.RemoveAll(x => x.App.Equals(p.App, StringComparison.OrdinalIgnoreCase));
+        _profiles.Add(p);
+        _profiles.Sort((a, b) => string.Compare(a.App, b.App, StringComparison.OrdinalIgnoreCase));
+        SaveSettings();
+    }
+    public void RemoveProfile(string app)
+    {
+        if (_profiles.RemoveAll(x => x.App.Equals(app, StringComparison.OrdinalIgnoreCase)) > 0) SaveSettings();
+    }
+
     /// <summary>Time-left estimate from the drain rate (fed by the app's battery timer).</summary>
     public BatteryTracker Battery { get; } = new();
 
@@ -119,6 +143,8 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
                 _callTransparency = st.CallTransparency;
                 _gameLowLag = st.GameLowLag;
                 _chargeNotify = st.ChargeNotify;
+                _soundFollowsBuds = st.SoundFollowsBuds;
+                _profiles = st.Profiles ?? new();
             }
         }
         catch { }
@@ -130,7 +156,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         {
             Directory.CreateDirectory(StoreDir);
             File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new Settings(_shareWithPhone, _callEq,
-                _callTransparency, _gameLowLag, _chargeNotify)));
+                _callTransparency, _gameLowLag, _chargeNotify, _soundFollowsBuds, _profiles)));
         }
         catch { }
     }
@@ -521,4 +547,15 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         try { _watchdog?.Dispose(); } catch { }
         foreach (var d in ConnectedDevices) d.Dispose();
     }
+}
+
+/// <summary>Sound settings for one app (process name). Null = leave that setting alone.</summary>
+public sealed record AppProfile(string App, NothingBuds.Bluetooth.AncMode? Anc, int? Eq, bool? LowLag)
+{
+    public string Summary(Func<int, string> eqName) => string.Join("  ·  ", new[]
+    {
+        Anc?.ToString(),
+        Eq is int e ? eqName(e) : null,
+        LowLag is bool l ? (l ? "Low lag" : "Normal lag") : null,
+    }.Where(x => x != null));
 }

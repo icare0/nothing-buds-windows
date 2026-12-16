@@ -38,11 +38,17 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 - Faible latence activée automatiquement pendant les jeux en plein écran.
 - Infos de l'appareil, autres appareils connectés aux écouteurs.
 
+**Repris du fork de [Deepanshu0211](https://github.com/Deepanshu0211/nothing-buds-windows)** (merci aussi 🙏)
+- Le son de Windows bascule sur les écouteurs dès qu'ils se connectent.
+- Profils par appli : réduction de bruit, EQ et latence changent quand une appli passe au premier plan, puis reviennent.
+- Titre en cours (Spotify, navigateur…) avec précédent / lecture / suivant.
+- Radar pour retrouver un écouteur perdu, grâce à son signal Bluetooth.
+
 Chaque automatisme a son interrupteur dans les réglages.
 
 ## Installer
 
-Il faut le [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) et le SDK .NET pour compiler.
+Windows 10 (2004) ou plus récent. Il faut le [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) et le SDK .NET pour compiler.
 
 ```powershell
 git clone https://github.com/icare0/nothing-buds-windows

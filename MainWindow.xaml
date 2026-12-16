@@ -255,6 +255,104 @@
                 </GroupBox>
             </StackPanel>
 
+            <!-- Now playing (any app) -->
+            <GroupBox Header="NOW PLAYING">
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="NowTitle" Text="Nothing playing" FontFamily="{StaticResource NType}"
+                                   FontSize="18" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="NowArtist" Text="Start music in any app" Style="{StaticResource Caption}"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                        <TextBlock x:Name="NowApp" Text="" Style="{StaticResource Caption}"
+                                   Foreground="{StaticResource FaintBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IconButton}" Click="NowPrev_Click" ToolTip="Previous" Margin="0,0,6,0">
+                            <TextBlock Text="&#xE892;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
+                        </Button>
+                        <Button Click="NowPlay_Click" ToolTip="Play / pause" Width="48" Height="48" MinHeight="48"
+                                Padding="0" Margin="0,0,6,0">
+                            <TextBlock x:Name="NowPlayGlyph" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"/>
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Click="NowNext_Click" ToolTip="Next" Margin="0">
+                            <TextBlock Text="&#xE893;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <!-- Radar: hot / cold from the buds' Bluetooth signal -->
+            <GroupBox Header="RADAR">
+                <StackPanel Margin="0,6,0,0">
+                    <TextBlock Text="Lost a bud? Start the radar and walk around: more dots, closer. The buds must be out of the case."
+                               Style="{StaticResource Caption}"/>
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel x:Name="RadarDots" Orientation="Horizontal">
+                                <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}"/>
+                            </StackPanel>
+                            <TextBlock x:Name="RadarText" Text="OFF" FontFamily="{StaticResource NDot}" FontSize="15"
+                                       Margin="0,10,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="RadarButton" Grid.Column="1" Content="Start radar" Click="Radar_Click"
+                                Style="{StaticResource SecondaryButton}" Margin="0"/>
+                    </Grid>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Per-app profiles -->
+            <GroupBox Header="APP PROFILES">
+                <StackPanel Margin="0,6,0,0">
+                    <TextBlock Text="While one of these apps is in front, the buds switch to its settings, then back."
+                               Style="{StaticResource Caption}"/>
+                    <ListBox x:Name="ProfileList" Margin="0,10,0,0" MaxHeight="150"
+                             SelectionChanged="ProfileList_SelectionChanged"/>
+                    <TextBlock x:Name="ProfileEmpty" Text="No profiles yet." Style="{StaticResource Caption}"
+                               Foreground="{StaticResource FaintBrush}" Margin="0,8,0,0"/>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition/><RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock Text="APP" FontFamily="{StaticResource NDot}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,2"/>
+                            <ComboBox x:Name="ProfileApp" DropDownOpened="ProfileApp_Opened"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="2">
+                            <TextBlock Text="NOISE" FontFamily="{StaticResource NDot}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,2"/>
+                            <ComboBox x:Name="ProfileAnc"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,8,0,0">
+                            <TextBlock Text="EQ" FontFamily="{StaticResource NDot}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,2"/>
+                            <ComboBox x:Name="ProfileEq" DropDownOpened="ProfileEq_Opened"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,8,0,0">
+                            <TextBlock Text="LOW LAG" FontFamily="{StaticResource NDot}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,2"/>
+                            <ComboBox x:Name="ProfileLag"/>
+                        </StackPanel>
+                    </Grid>
+                    <UniformGrid Columns="2" Margin="-4,10,-4,0">
+                        <Button Content="Save profile" Click="ProfileSave_Click"/>
+                        <Button x:Name="ProfileRemove" Content="Remove" Click="ProfileRemove_Click"
+                                Style="{StaticResource SecondaryButton}"/>
+                    </UniformGrid>
+                </StackPanel>
+            </GroupBox>
+
             <!-- Devices -->
             <GroupBox Header="DEVICES">
                 <StackPanel Margin="0,8,0,0">
@@ -304,6 +402,14 @@
                         <StackPanel>
                             <TextBlock Text="Low lag for games"/>
                             <TextBlock Text="While a fullscreen game is in front" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </CheckBox>
+                    <Border Style="{StaticResource RowDivider}"/>
+                    <CheckBox x:Name="SoundFollowsCheck"
+                              Checked="SoundFollows_Changed" Unchecked="SoundFollows_Changed">
+                        <StackPanel>
+                            <TextBlock Text="Sound follows the buds"/>
+                            <TextBlock Text="Windows switches its output to the buds when they connect" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                         </StackPanel>
                     </CheckBox>
                     <Border Style="{StaticResource RowDivider}"/>

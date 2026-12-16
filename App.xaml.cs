@@ -85,6 +85,9 @@ public partial class App : System.Windows.Application
 
         _calls.CallStateChanged += OnCallStateChanged;
         _games.GameStateChanged += OnGameStateChanged;
+        _foreground.Changed += app => Dispatcher.BeginInvoke(() => OnForegroundChanged(app));
+        _audioSwitch = new AudioAutoSwitch(Devices);
+        _ = NowPlaying.InitAsync();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, ev) =>
         {
             if (ev.Category == Microsoft.Win32.UserPreferenceCategory.General)
@@ -143,6 +146,47 @@ public partial class App : System.Windows.Application
         if (!_chargingSeen.Remove(key) || !Devices.ChargeNotify) return;
         Log.Info($"Fully charged: {label}");
         _tray?.ShowBalloonTip(6000, "Fully charged", $"{label}: 100 %.", System.Windows.Forms.ToolTipIcon.Info);
+    }
+
+    // ----- per-app sound profiles -----
+    private readonly ForegroundWatcher _foreground = new();
+    private AudioAutoSwitch? _audioSwitch;
+    public BudsRadar Radar { get; } = new();
+    private AppProfile? _activeProfile;
+    private (NothingBuds.Bluetooth.AncMode Anc, int Eq, bool LowLag)? _beforeProfile;
+    private bool _profileBusy;
+
+    private async void OnForegroundChanged(string app)
+    {
+        if (_profileBusy || _calls.InCall || Devices.Remembered.Count == 0) return;
+        // Our own window: keep whatever is applied (you may be editing the profile).
+        if (app.Equals("NothingBuds", StringComparison.OrdinalIgnoreCase)) return;
+        var p = Devices.Profiles.FirstOrDefault(x => x.App.Equals(app, StringComparison.OrdinalIgnoreCase));
+        if (p == _activeProfile) return;
+        _profileBusy = true;
+        try
+        {
+            var leaving = _activeProfile;
+            var before = _beforeProfile;
+            _activeProfile = p;
+            await Devices.RunOnBudsAsync(async d =>
+            {
+                if (leaving != null && before is var (anc, eq, lag))
+                {
+                    if (leaving.Anc != null && d.Anc != anc) await d.SetAncAsync(anc);
+                    if (leaving.Eq != null && d.EqValue != eq) await d.SetEqAsync(eq);
+                    if (leaving.LowLag != null && d.Latency != lag) await d.SetLatencyAsync(lag);
+                    Log.Info($"Profile {leaving.App} left, settings restored");
+                }
+                _beforeProfile = p == null ? null : (d.Anc, d.EqValue, d.Latency);
+                if (p == null) return;
+                if (p.Anc is NothingBuds.Bluetooth.AncMode a && d.Anc != a) await d.SetAncAsync(a);
+                if (p.Eq is int e && d.EqValue != e) await d.SetEqAsync(e);
+                if (p.LowLag is bool l && d.Latency != l) await d.SetLatencyAsync(l);
+                Log.Info($"Profile {p.App} applied");
+            });
+        }
+        finally { _profileBusy = false; }
     }
 
     // ----- low lag while gaming -----
@@ -407,6 +451,9 @@ public partial class App : System.Windows.Application
     {
         _calls.Dispose();
         _games.Dispose();
+        _foreground.Dispose();
+        _audioSwitch?.Dispose();
+        Radar.Dispose();
         if (_tray != null) _tray.Visible = false;
         Devices.Dispose();
         _tray?.Dispose();

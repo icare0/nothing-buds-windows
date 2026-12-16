@@ -41,7 +41,10 @@ public partial class MainWindow : Window
         CallAncCheck.IsChecked = _devices.CallTransparency;
         GameLagCheck.IsChecked = _devices.GameLowLag;
         ChargeNotifyCheck.IsChecked = _devices.ChargeNotify;
+        SoundFollowsCheck.IsChecked = _devices.SoundFollowsBuds;
         _syncing = false;
+        InitProfileEditor();
+        InitNowPlaying();
 
         _devices.Changed += RefreshAll;
         _devices.ConnectedDevices.CollectionChanged += (_, _) =>
@@ -901,5 +904,205 @@ public partial class MainWindow : Window
         if (i < 0) return;
         var all = _devices.Remembered.ToList();
         if (i < all.Count) _devices.Forget(all[i].Mac);
+    }
+
+    private void SoundFollows_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        _devices.SoundFollowsBuds = SoundFollowsCheck.IsChecked.GetValueOrDefault();
+    }
+
+    // ----- now playing -----
+    private void InitNowPlaying()
+    {
+        NowPlaying.Changed += () => Dispatcher.BeginInvoke(RefreshNowPlaying);
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        t.Tick += (_, _) => { if (IsVisible) RefreshNowPlaying(); };
+        t.Start();
+        IsVisibleChanged += (_, _) => { if (IsVisible) RefreshNowPlaying(); };
+    }
+
+    private async void RefreshNowPlaying()
+    {
+        var t = await NowPlaying.ReadAsync();
+        NowTitle.Text = t?.Title ?? "Nothing playing";
+        NowArtist.Text = t == null ? "Start music in any app" : t.Artist;
+        NowApp.Text = t == null ? "" : (t.Playing ? "Playing in " : "Paused in ") + t.App;
+        NowPlayGlyph.Text = t?.Playing == true ? "\uE769" : "\uE768";
+    }
+
+    private async void NowPrev_Click(object sender, RoutedEventArgs e) { await NowPlaying.PreviousAsync(); RefreshNowPlaying(); }
+    private async void NowNext_Click(object sender, RoutedEventArgs e) { await NowPlaying.NextAsync(); RefreshNowPlaying(); }
+    private async void NowPlay_Click(object sender, RoutedEventArgs e) { await NowPlaying.PlayPauseAsync(); await Task.Delay(300); RefreshNowPlaying(); }
+
+    // ----- radar -----
+    private System.Windows.Threading.DispatcherTimer? _radarTimer;
+    private bool _radarHooked;
+
+    private void Radar_Click(object sender, RoutedEventArgs e)
+    {
+        var radar = ((App)System.Windows.Application.Current).Radar;
+        if (!_radarHooked)
+        {
+            _radarHooked = true;
+            radar.Signal += dbm => Dispatcher.BeginInvoke(() => PaintRadar(dbm));
+        }
+        if (radar.Running)
+        {
+            radar.Stop();
+            _radarTimer?.Stop();
+            RadarButton.Content = "Start radar";
+            RadarText.Text = "OFF";
+            PaintRadar(null);
+            return;
+        }
+        string? mac = _devices.ActiveDevice?.Mac
+            ?? _devices.Remembered.OrderByDescending(r => r.LastConnected).FirstOrDefault()?.Mac;
+        if (mac == null) { RadarText.Text = "NO DEVICE"; return; }
+        try { radar.Start(mac); }
+        catch (Exception ex)
+        {
+            Log.Info("Radar failed: " + ex.Message);
+            RadarText.Text = "BLUETOOTH LE UNAVAILABLE";
+            return;
+        }
+        RadarButton.Content = "Stop radar";
+        RadarText.Text = "SEARCHING…";
+        PaintRadar(null);
+        // No advert for a while: the buds are in the case, off, or out of range.
+        _radarTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _radarTimer.Tick -= RadarTimer_Tick;
+        _radarTimer.Tick += RadarTimer_Tick;
+        _radarTimer.Start();
+    }
+
+    private void RadarTimer_Tick(object? sender, EventArgs e)
+    {
+        var radar = ((App)System.Windows.Application.Current).Radar;
+        if (!radar.Running) { _radarTimer?.Stop(); return; }
+        if (DateTime.UtcNow - radar.LastSeen > TimeSpan.FromSeconds(8))
+        {
+            PaintRadar(null);
+            RadarText.Text = radar.LastSeen == DateTime.MinValue ? "SEARCHING…" : "LOST SIGNAL";
+        }
+    }
+
+    private void PaintRadar(double? dbm)
+    {
+        int bars = BudsRadar.Bars(dbm);
+        var on = (System.Windows.Media.Brush)FindResource("RedBrush");
+        var white = System.Windows.Media.Brushes.WhiteSmoke;
+        var off = (System.Windows.Media.Brush)FindResource("TrackOffBrush");
+        int i = 0;
+        foreach (var dot in RadarDots.Children.OfType<System.Windows.Shapes.Ellipse>())
+            dot.Fill = i++ < bars ? (bars >= 5 ? on : white) : off;
+        if (dbm is double d) RadarText.Text = BudsRadar.Describe(d).ToUpperInvariant();
+    }
+
+    // ----- per-app profiles -----
+    private static readonly (string Label, AncMode? Mode)[] AncChoices =
+    {
+        ("Don't change", null), ("Noise cancelling", AncMode.High), ("Adaptive", AncMode.Adaptive),
+        ("Transparency", AncMode.Transparency), ("Off", AncMode.Off),
+    };
+    private static readonly (string Label, bool? Value)[] LagChoices =
+        { ("Don't change", null), ("On", true), ("Off", false) };
+
+    private static ComboBoxItem Item(string label, object? tag) => new() { Content = label, Tag = tag };
+
+    private void InitProfileEditor()
+    {
+        foreach (var c in AncChoices) ProfileAnc.Items.Add(Item(c.Label, c.Mode));
+        foreach (var c in LagChoices) ProfileLag.Items.Add(Item(c.Label, c.Value));
+        ProfileAnc.SelectedIndex = ProfileLag.SelectedIndex = 0;
+        FillEqChoices(null);
+        RefreshProfiles();
+    }
+
+    private string EqName(int v) =>
+        _devices.ActiveDevice?.EqOptions.FirstOrDefault(o => o.Value == v)?.Label ?? $"EQ {v}";
+
+    private void FillEqChoices(int? select)
+    {
+        ProfileEq.Items.Clear();
+        ProfileEq.Items.Add(Item("Don't change", null));
+        var opts = _devices.ActiveDevice?.EqOptions ?? Array.Empty<EqOption>();
+        foreach (var o in opts) ProfileEq.Items.Add(Item(o.Label, o.Value));
+        if (select is int v && !opts.Any(o => o.Value == v)) ProfileEq.Items.Add(Item($"EQ {v}", v));
+        ProfileEq.SelectedItem = ProfileEq.Items.OfType<ComboBoxItem>()
+            .FirstOrDefault(i => Equals(i.Tag, select)) ?? ProfileEq.Items[0];
+    }
+
+    private void ProfileEq_Opened(object? sender, EventArgs e) =>
+        FillEqChoices((ProfileEq.SelectedItem as ComboBoxItem)?.Tag as int?);
+
+    private void ProfileApp_Opened(object? sender, EventArgs e)
+    {
+        string? current = (ProfileApp.SelectedItem as ComboBoxItem)?.Tag as string;
+        ProfileApp.Items.Clear();
+        var names = ForegroundWatcher.RunningApps()
+            .Concat(_devices.Profiles.Select(p => p.App))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+        foreach (var n in names) ProfileApp.Items.Add(Item(n, n));
+        ProfileApp.SelectedItem = ProfileApp.Items.OfType<ComboBoxItem>()
+            .FirstOrDefault(i => string.Equals(i.Tag as string, current, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void RefreshProfiles()
+    {
+        ProfileList.Items.Clear();
+        foreach (var p in _devices.Profiles)
+        {
+            string sum = p.Summary(EqName);
+            ProfileList.Items.Add(new ListBoxItem
+            {
+                Tag = p.App,
+                Content = new TextBlock
+                {
+                    Inlines =
+                    {
+                        new System.Windows.Documents.Run(p.App) { FontWeight = FontWeights.SemiBold },
+                        new System.Windows.Documents.Run("   " + (sum.Length > 0 ? sum : "no change"))
+                            { Foreground = (System.Windows.Media.Brush)FindResource("MutedBrush") },
+                    },
+                },
+            });
+        }
+        ProfileList.Visibility = _devices.Profiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ProfileEmpty.Visibility = _devices.Profiles.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        ProfileRemove.IsEnabled = ProfileList.SelectedItem != null;
+    }
+
+    private void ProfileList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ProfileRemove.IsEnabled = ProfileList.SelectedItem != null;
+        if ((ProfileList.SelectedItem as ListBoxItem)?.Tag is not string app) return;
+        var p = _devices.Profiles.FirstOrDefault(x => x.App == app);
+        if (p == null) return;
+        ProfileApp.Items.Clear();
+        ProfileApp.Items.Add(Item(p.App, p.App));
+        ProfileApp.SelectedIndex = 0;
+        ProfileAnc.SelectedIndex = Math.Max(0, Array.FindIndex(AncChoices, c => c.Mode == p.Anc));
+        ProfileLag.SelectedIndex = Math.Max(0, Array.FindIndex(LagChoices, c => c.Value == p.LowLag));
+        FillEqChoices(p.Eq);
+    }
+
+    private void ProfileSave_Click(object sender, RoutedEventArgs e)
+    {
+        if ((ProfileApp.SelectedItem as ComboBoxItem)?.Tag is not string app) { ProfileApp.IsDropDownOpen = true; return; }
+        var p = new AppProfile(app,
+            (ProfileAnc.SelectedItem as ComboBoxItem)?.Tag as AncMode?,
+            (ProfileEq.SelectedItem as ComboBoxItem)?.Tag as int?,
+            (ProfileLag.SelectedItem as ComboBoxItem)?.Tag as bool?);
+        _devices.SaveProfile(p);
+        RefreshProfiles();
+    }
+
+    private void ProfileRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if ((ProfileList.SelectedItem as ListBoxItem)?.Tag is not string app) return;
+        _devices.RemoveProfile(app);
+        RefreshProfiles();
     }
 }
