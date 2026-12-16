@@ -15,6 +15,7 @@ public partial class TrayFlyout : Window
     private readonly System.Windows.Threading.DispatcherTimer _tick;
     private DateTime _hiddenAt = DateTime.MinValue;
     private AncMode? _pending; // mode just clicked, shown until the buds confirm it
+    private static AncMode _lastNc = AncMode.High;
 
     public TrayFlyout(DeviceManager devices, Func<int?> windowsBattery, Action openMain)
     {
@@ -95,8 +96,8 @@ public partial class TrayFlyout : Window
 
         AncMode? mode = _pending ?? (live ? d!.Anc : null);
         if (live && _pending == d!.Anc) _pending = null;
-        ModeNc.IsChecked = mode is AncMode.High or AncMode.Mid or AncMode.Low;
-        ModeAd.IsChecked = mode == AncMode.Adaptive;
+        if (mode is AncMode.High or AncMode.Mid or AncMode.Low or AncMode.Adaptive) _lastNc = mode.Value;
+        ModeNc.IsChecked = mode is AncMode.High or AncMode.Mid or AncMode.Low or AncMode.Adaptive;
         ModeTr.IsChecked = mode == AncMode.Transparency;
         ModeOff.IsChecked = mode == AncMode.Off;
         RefreshNowPlaying();
@@ -129,13 +130,19 @@ public partial class TrayFlyout : Window
     private static void Set(System.Windows.Documents.Run val, System.Windows.Documents.Run unit, int? v, bool charging)
     {
         val.Text = v?.ToString() ?? "—";
+        val.Foreground = !v.HasValue ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("FaintBrush")
+            : v <= 15 && !charging ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("RedTextBrush")
+            : System.Windows.Media.Brushes.WhiteSmoke;
         unit.Text = !v.HasValue ? "" : charging ? "% +" : "%";
     }
 
     private async void Mode_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.RadioButton rb ||
-            !Enum.TryParse<AncMode>(rb.Tag as string, out var mode)) return;
+        if (sender is not System.Windows.Controls.RadioButton rb) return;
+        // "NC" brings back the strength you last used (Adaptive, High…), not always High.
+        AncMode mode;
+        if (rb.CommandParameter as string == "NC") mode = _lastNc;
+        else if (!Enum.TryParse(rb.CommandParameter as string, out mode)) return;
         _pending = mode;
         bool ok = await _devices.RunOnBudsAsync(dev => dev.SetAncAsync(mode));
         if (!ok)

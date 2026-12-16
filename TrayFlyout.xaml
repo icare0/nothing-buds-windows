@@ -1,7 +1,7 @@
 <Window x:Class="NothingBuds.TrayFlyout"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="NothingBuds" Width="372" SizeToContent="Height"
+        Title="NothingBuds" Width="392" SizeToContent="Height"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         Foreground="#F2F2F2">
@@ -65,19 +65,15 @@
 
             <!-- Noise control -->
             <TextBlock Text="NOISE CONTROL" FontFamily="{StaticResource NDot}" FontSize="11"
-                       Foreground="{StaticResource MutedBrush}" Margin="0,18,0,8"/>
-            <Border Style="{StaticResource SegmentTrack}">
-                <UniformGrid Columns="4">
-                    <RadioButton x:Name="ModeNc" Content="ANC" GroupName="FLYANC" Tag="High"
-                                 Style="{StaticResource AncLevel}" Click="Mode_Click"/>
-                    <RadioButton x:Name="ModeAd" Content="Adaptive" GroupName="FLYANC" Tag="Adaptive"
-                                 Style="{StaticResource AncLevel}" Click="Mode_Click"/>
-                    <RadioButton x:Name="ModeTr" Content="Transp." GroupName="FLYANC" Tag="Transparency"
-                                 Style="{StaticResource AncLevel}" Click="Mode_Click" ToolTip="Transparency"/>
-                    <RadioButton x:Name="ModeOff" Content="Off" GroupName="FLYANC" Tag="Off"
-                                 Style="{StaticResource AncLevel}" Click="Mode_Click"/>
-                </UniformGrid>
-            </Border>
+                       Foreground="{StaticResource MutedBrush}" Margin="0,20,0,10"/>
+            <UniformGrid Columns="3">
+                <RadioButton x:Name="ModeNc" Content="Noise cancelling" GroupName="FLYANC" CommandParameter="NC"
+                             Tag="&#x25C9;" Style="{StaticResource AncCircleSmall}" Click="Mode_Click"/>
+                <RadioButton x:Name="ModeTr" Content="Transparency" GroupName="FLYANC" CommandParameter="Transparency"
+                             Tag="&#x25CC;" Style="{StaticResource AncCircleSmall}" Click="Mode_Click"/>
+                <RadioButton x:Name="ModeOff" Content="Off" GroupName="FLYANC" CommandParameter="Off"
+                             Tag="&#x2298;" Style="{StaticResource AncCircleSmall}" Click="Mode_Click"/>
+            </UniformGrid>
 
             <!-- Now playing: track + play / pause -->
             <Border x:Name="NowRow" Background="{StaticResource Card2Brush}" CornerRadius="18" Padding="14,10,8,10"
