@@ -487,8 +487,6 @@ public partial class App : System.Windows.Application
         if (oldHandle != IntPtr.Zero) DestroyIcon(oldHandle);
     }
 
-    private const double PreferredHeight = 940;
-
     public void ShowCentered()
     {
         if (_main == null) return;
@@ -502,16 +500,38 @@ public partial class App : System.Windows.Application
         var src = System.Windows.PresentationSource.FromVisual(_main);
         double scaleX = src?.CompositionTarget?.TransformToDevice.M11 ?? 1;
         double scaleY = src?.CompositionTarget?.TransformToDevice.M22 ?? 1;
-        // Never taller than the screen: on a small or high-scale display the title bar
-        // would sit above the top edge and the window couldn't be moved.
+        // The window takes the height of the current tab, never more than the screen: on a
+        // small or high-scale display the title bar would otherwise sit above the top edge.
         double areaW = area.Width / scaleX, areaH = area.Height / scaleY;
-        _main.Height = Math.Min(PreferredHeight, areaH - 16);
+        _main.MaxHeight = areaH - 16;
+        _main.SizeToContent = System.Windows.SizeToContent.Height;
         _main.Width = Math.Min(_main.Width, areaW - 16);
+        _main.UpdateLayout();
         _main.Left = area.Left / scaleX + (areaW - _main.Width) / 2;
-        _main.Top = Math.Max(area.Top / scaleY, area.Top / scaleY + (areaH - _main.Height) / 2);
+        _main.Top = Math.Max(area.Top / scaleY, area.Top / scaleY + (areaH - _main.ActualHeight) / 2);
+        if (!_keepOnScreenHooked)
+        {
+            _keepOnScreenHooked = true;
+            _main.SizeChanged += (_, _) => KeepOnScreen();
+        }
         Log.Info($"ShowCentered: cursor={System.Windows.Forms.Cursor.Position} area={area} scale={scaleX:F2} -> {_main.Left:F0},{_main.Top:F0} {_main.Width:F0}x{_main.Height:F0}");
         _main.Topmost = true; _main.Topmost = false;
         _main.Focus();
+    }
+
+    private bool _keepOnScreenHooked;
+
+    /// <summary>A taller tab grows the window downwards: slide it up if it would leave the screen.</summary>
+    private void KeepOnScreen()
+    {
+        if (_main == null || !_main.IsVisible || _main.WindowState != System.Windows.WindowState.Normal) return;
+        var src = System.Windows.PresentationSource.FromVisual(_main);
+        double sy = src?.CompositionTarget?.TransformToDevice.M22 ?? 1;
+        var handle = new System.Windows.Interop.WindowInteropHelper(_main).Handle;
+        var area = System.Windows.Forms.Screen.FromHandle(handle).WorkingArea;
+        double bottom = (area.Top + area.Height) / sy, top = area.Top / sy;
+        if (_main.Top + _main.ActualHeight > bottom)
+            _main.Top = Math.Max(top, bottom - _main.ActualHeight);
     }
 
     public void HideToTray() => _main?.Hide();
