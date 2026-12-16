@@ -139,6 +139,8 @@ public partial class MainWindow : Window
         {
             bool live = d?.Connected == true;
             DeviceControls.IsEnabled = live;
+            PageSound.IsEnabled = live;
+            FindCard.IsEnabled = live;
             if (d == null)
             {
                 DeviceNameText.Text = "My devices";
@@ -850,6 +852,7 @@ public partial class MainWindow : Window
 
     private async void Window_PreviewKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (TrySwitchTab(e)) return;
         if (e.Key == System.Windows.Input.Key.F5)
         {
             e.Handled = true;
@@ -1104,5 +1107,31 @@ public partial class MainWindow : Window
         if ((ProfileList.SelectedItem as ListBoxItem)?.Tag is not string app) return;
         _devices.RemoveProfile(app);
         RefreshProfiles();
+    }
+
+    // ----- tabs -----
+    private void Tab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (PageHome == null) return; // fires while the XAML is still loading
+        var pages = new (System.Windows.Controls.Primitives.ToggleButton Tab, FrameworkElement Page)[]
+        {
+            (TabHome, PageHome), (TabSound, PageSound), (TabFind, PageFind),
+            (TabAuto, PageAuto), (TabSettings, PageSettings),
+        };
+        foreach (var (tab, page) in pages)
+            page.Visibility = tab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageScroll.ScrollToTop();
+    }
+
+    /// <summary>Ctrl+1..5 jumps between tabs.</summary>
+    private bool TrySwitchTab(System.Windows.Input.KeyEventArgs e)
+    {
+        if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == 0) return false;
+        var tabs = new[] { TabHome, TabSound, TabFind, TabAuto, TabSettings };
+        int i = e.Key - System.Windows.Input.Key.D1;
+        if (i < 0 || i >= tabs.Length) return false;
+        tabs[i].IsChecked = true;
+        e.Handled = true;
+        return true;
     }
 }

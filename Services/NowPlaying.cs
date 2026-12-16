@@ -36,16 +36,35 @@ public static class NowPlaying
             var props = await s.TryGetMediaPropertiesAsync();
             bool playing = s.GetPlaybackInfo().PlaybackStatus ==
                 GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-            string app = s.SourceAppUserModelId.Split('!')[0];
-            app = System.IO.Path.GetFileNameWithoutExtension(app);
-            int dot = app.LastIndexOf('.'); // "SpotifyAB.SpotifyMusic_zpdnekdrzrea0" -> readable-ish
-            if (app.Contains('_')) app = app[..app.IndexOf('_')];
-            if (dot > 0 && app.Contains('.')) app = app[(app.LastIndexOf('.') + 1)..];
+            string app = AppName(s.SourceAppUserModelId);
             return new TrackInfo(
                 string.IsNullOrWhiteSpace(props.Title) ? "Unknown track" : props.Title,
                 props.Artist ?? "", app, playing);
         }
         catch { return null; }
+    }
+
+    private static readonly (string Key, string Name)[] KnownApps =
+    {
+        ("spotify", "Spotify"), ("deezer", "Deezer"), ("tidal", "Tidal"), ("applemusic", "Apple Music"),
+        ("amazonmusic", "Amazon Music"), ("youtube", "YouTube Music"), ("msedge", "Edge"), ("edge", "Edge"),
+        ("chrome", "Chrome"), ("brave", "Brave"), ("firefox", "Firefox"), ("opera", "Opera"),
+        ("vivaldi", "Vivaldi"), ("vlc", "VLC"), ("zunemusic", "Media Player"), ("zunevideo", "Media Player"),
+        ("foobar", "foobar2000"), ("musicbee", "MusicBee"), ("plex", "Plex"), ("discord", "Discord"),
+    };
+
+    /// <summary>"SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify" -> "Spotify".</summary>
+    public static string AppName(string aumid)
+    {
+        string id = aumid.ToLowerInvariant().Replace(" ", "");
+        foreach (var (key, name) in KnownApps)
+            if (id.Contains(key)) return name;
+        string raw = aumid.Split('!')[0];
+        if (raw.Contains('_')) raw = raw[..raw.IndexOf('_')];               // package family suffix
+        raw = System.IO.Path.GetFileName(raw);                               // full exe path
+        if (raw.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) raw = raw[..^4];
+        if (raw.Contains('.')) raw = raw[(raw.LastIndexOf('.') + 1)..];     // Publisher.App
+        return raw.Length > 0 ? char.ToUpperInvariant(raw[0]) + raw[1..] : "an app";
     }
 
     public static async Task PreviousAsync() { if (Session() is { } s) await s.TrySkipPreviousAsync(); }

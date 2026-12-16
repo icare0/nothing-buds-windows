@@ -79,6 +79,26 @@
                 </UniformGrid>
             </Border>
 
+            <!-- Now playing: track + play / pause -->
+            <Border x:Name="NowRow" Background="{StaticResource Card2Brush}" CornerRadius="18" Padding="14,10,8,10"
+                    Margin="0,16,0,0" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                        <TextBlock x:Name="NowTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="NowSub" Style="{StaticResource Caption}" FontSize="11.5"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Click="NowPlay_Click" Width="38" Height="38" MinHeight="38"
+                            Padding="0" Margin="0" ToolTip="Play / pause">
+                        <TextBlock x:Name="NowGlyph" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"/>
+                    </Button>
+                </Grid>
+            </Border>
+
             <Button Content="Open NothingBuds" Click="Open_Click" Style="{StaticResource SecondaryButton}"
                     HorizontalAlignment="Stretch" Margin="0,16,0,0"/>
         </StackPanel>

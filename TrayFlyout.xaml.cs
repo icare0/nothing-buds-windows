@@ -99,6 +99,31 @@ public partial class TrayFlyout : Window
         ModeAd.IsChecked = mode == AncMode.Adaptive;
         ModeTr.IsChecked = mode == AncMode.Transparency;
         ModeOff.IsChecked = mode == AncMode.Off;
+        RefreshNowPlaying();
+    }
+
+    private bool _nowBusy;
+    private async void RefreshNowPlaying()
+    {
+        if (_nowBusy) return;
+        _nowBusy = true;
+        try
+        {
+            var t = await NowPlaying.ReadAsync();
+            NowRow.Visibility = t == null ? Visibility.Collapsed : Visibility.Visible;
+            if (t == null) return;
+            NowTitle.Text = t.Title;
+            NowSub.Text = string.IsNullOrEmpty(t.Artist) ? t.App : $"{t.Artist}  ·  {t.App}";
+            NowGlyph.Text = t.Playing ? "\uE769" : "\uE768";
+        }
+        finally { _nowBusy = false; }
+    }
+
+    private async void NowPlay_Click(object sender, RoutedEventArgs e)
+    {
+        await NowPlaying.PlayPauseAsync();
+        await Task.Delay(300);
+        RefreshNowPlaying();
     }
 
     private static void Set(System.Windows.Documents.Run val, System.Windows.Documents.Run unit, int? v, bool charging)

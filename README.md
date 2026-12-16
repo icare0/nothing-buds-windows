@@ -27,7 +27,8 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 **Design**
 - Thème inspiré de Nothing OS : noir, cartes graphite, chiffres en points (dot-matrix).
 - Icône près de l'horloge avec le % de batterie dessiné en points.
-- Mini-panneau au clic sur l'icône : batterie, temps restant et modes de réduction de bruit.
+- Mini-panneau au clic sur l'icône : batterie, temps restant, modes de réduction de bruit et titre en cours.
+- Fenêtre en 5 onglets (Home, Sound, Find, Auto, Settings), Ctrl+1 à 5 pour passer de l'un à l'autre.
 
 **Petites fonctionnalités**
 - Batterie lue via Windows même quand c'est le téléphone qui a les écouteurs.
@@ -48,7 +49,15 @@ Chaque automatisme a son interrupteur dans les réglages.
 
 ## Installer
 
-Windows 10 (2004) ou plus récent. Il faut le [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) et le SDK .NET pour compiler.
+Windows 10 (2004) ou plus récent, avec le [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0).
+
+**Le plus simple** : télécharge le zip de la [dernière release](https://github.com/icare0/nothing-buds-windows/releases/latest), dézippe-le, puis lance dans ce dossier :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1 -Autostart
+```
+
+**Depuis le code** (il faut le SDK .NET) :
 
 ```powershell
 git clone https://github.com/icare0/nothing-buds-windows
