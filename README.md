@@ -1,4 +1,4 @@
-# NothingBuds for Windows — fork
+# NothingBuds for Windows petit fork
 
 Fork de [romangobb/nothing-buds-windows](https://github.com/romangobb/nothing-buds-windows).
 
