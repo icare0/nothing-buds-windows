@@ -270,6 +270,10 @@ public sealed class AudioAutoSwitch : IDisposable
     private readonly Dictionary<string, bool> _wasActive = new();
     private bool _first = true;
 
+    /// <summary>Raised (on a timer thread) when a remembered pair's audio comes up in
+    /// Windows, i.e. the buds just connected to this PC. Not at app start.</summary>
+    public event Action<string, string>? Arrived; // mac, name
+
     public AudioAutoSwitch(DeviceManager devices)
     {
         _devices = devices;
@@ -291,6 +295,7 @@ public sealed class AudioAutoSwitch : IDisposable
                 bool was = _wasActive.TryGetValue(r.Mac, out bool w) && w;
                 _wasActive[r.Mac] = active;
                 if (_first) Log.Info($"Audio output for {r.Name}: {(ep == null ? "none" : $"{ep.Name}, active={active}")}");
+                if (!_first && active && !was) Arrived?.Invoke(r.Mac, r.Name);
                 // Act only on the off->on edge (not at app start), so a manual choice sticks.
                 if (_first || !active || was || ep == null || !_devices.SoundFollowsBuds) continue;
                 if (AudioDevices.DefaultOutputId() == ep.Id) continue;

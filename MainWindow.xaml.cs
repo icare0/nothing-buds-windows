@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         try { AutoStartCheck.IsChecked = AutoStart.IsEnabled(); } catch { }
         ShareCheck.IsChecked = _devices.ShareWithPhone;
         ChangePopupCheck.IsChecked = _devices.ChangePopup;
+        SetUpdateAvailable(((App)System.Windows.Application.Current).UpdateAvailable);
         CallEqCheck.IsChecked = _devices.CallEq;
         CallAncCheck.IsChecked = _devices.CallTransparency;
         GameLagCheck.IsChecked = _devices.GameLowLag;
@@ -185,6 +186,7 @@ public partial class MainWindow : Window
             InEarCheck.Visibility = p.HasInEar ? Visibility.Visible : Visibility.Collapsed;
             PersonalAncCheck.Visibility = p.HasPersonalAnc ? Visibility.Visible : Visibility.Collapsed;
 
+            SyncDual(d, live);
             UpdateHeroImages(d);
             SetAnc(d.Anc);
             AncSub.Text = AncSubtitle(d.Anc);
@@ -797,6 +799,81 @@ public partial class MainWindow : Window
     {
         if (_syncing) return;
         _devices.GameLowLag = GameLagCheck.IsChecked.GetValueOrDefault();
+    }
+
+    // ----- dual connection (adapted from Deepanshu0211's fork, MIT) -----
+    private string _dualKey = "";
+
+    private void SyncDual(EarDevice d, bool live)
+    {
+        DualCard.Visibility = d.DualEnabled.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        if (!d.DualEnabled.HasValue) return;
+        DualCard.IsEnabled = live;
+        DualCheck.IsChecked = d.DualEnabled;
+        DualNote.Text = d.DualEnabled != true ? "Off: the buds stay with one device at a time."
+            : d.DualDevices.Count == 0 ? "Looking for the devices these buds know…"
+            : "";
+        DualNote.Visibility = DualNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        string key = string.Join("|", d.DualDevices.Select(x => $"{x.Mac}{x.Connected}{x.IsSelf}")) + d.DualEnabled;
+        if (key == _dualKey) return;
+        _dualKey = key;
+        DualList.Children.Clear();
+        if (d.DualEnabled != true) return;
+        // Connected devices first, then the ones the buds remember.
+        foreach (var dev in d.DualDevices.OrderByDescending(x => x.Connected).ThenByDescending(x => x.IsSelf))
+        {
+            DualList.Children.Add(new Border { Style = (Style)FindResource("RowDivider") });
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            if (!dev.IsSelf)
+            {
+                var b = new System.Windows.Controls.Button
+                {
+                    Content = dev.Connected ? "Disconnect" : "Connect",
+                    Style = (Style)FindResource("SecondaryButton"),
+                    Margin = new Thickness(12, 0, 0, 0), Padding = new Thickness(18, 0, 18, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                var target = dev;
+                b.Click += async (_, _) =>
+                {
+                    b.IsEnabled = false;
+                    var a = _devices.ActiveDevice;
+                    if (a != null) await _devices.RunOnBudsAsync(x => x.DualConnectAsync(target.Mac, !target.Connected));
+                };
+                DockPanel.SetDock(b, Dock.Right);
+                row.Children.Add(b);
+            }
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = dev.IsSelf ? "This PC" : dev.Name, TextTrimming = TextTrimming.CharacterEllipsis });
+            var state = new TextBlock { Text = dev.Connected ? "Connected" : "Not connected", Margin = new Thickness(0, 2, 0, 0) };
+            state.Style = (Style)FindResource("Caption");
+            text.Children.Add(state);
+            row.Children.Add(text);
+            DualList.Children.Add(row);
+        }
+    }
+
+    private async void Dual_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing || _devices.ActiveDevice == null) return;
+        bool on = DualCheck.IsChecked == true;
+        await _devices.RunOnBudsAsync(x => x.SetDualAsync(on));
+    }
+
+    public void SetUpdateAvailable(bool on)
+    {
+        UpdateRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Update_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Services.UpdateCheck.ReleasePage)
+                { UseShellExecute = true });
+        }
+        catch (Exception ex) { Log.Info($"Open release page: {ex.Message}"); }
     }
 
     private void ChangePopup_Changed(object sender, RoutedEventArgs e)

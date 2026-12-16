@@ -421,8 +421,34 @@
                             <ListBox x:Name="ScanResults" MaxHeight="120" Visibility="Collapsed" Margin="0,6,0,0"/>
                         </StackPanel>
                     </GroupBox>
+                    <!-- Dual connection: shown once the buds say they support it -->
+                    <GroupBox Header="DUAL CONNECTION" x:Name="DualCard" Visibility="Collapsed">
+                        <StackPanel Margin="0,4,0,0">
+                            <CheckBox x:Name="DualCheck" Checked="Dual_Changed" Unchecked="Dual_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="Two devices at once"/>
+                                    <TextBlock Text="This PC and your phone, the buds follow what plays" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </CheckBox>
+                            <TextBlock x:Name="DualNote" Text="" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
+                            <StackPanel x:Name="DualList"/>
+                        </StackPanel>
+                    </GroupBox>
                     <GroupBox Header="SETTINGS">
                         <StackPanel Margin="0,4,0,0">
+                            <!-- Shown only when the GitHub release is newer than this build -->
+                            <DockPanel x:Name="UpdateRow" Visibility="Collapsed" Margin="0,0,0,4">
+                                <Button Content="Download" Click="Update_Click" DockPanel.Dock="Right"
+                                        VerticalAlignment="Center" Padding="18,0"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Fill="{StaticResource RedBrush}"
+                                                 VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Update available"/>
+                                    </StackPanel>
+                                    <TextBlock Text="A newer version is on GitHub" Style="{StaticResource Caption}" Margin="14,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
                             <CheckBox x:Name="AutoStartCheck" Content="Start with Windows"
                                       Checked="AutoStart_Changed" Unchecked="AutoStart_Changed"/>
                             <Border Style="{StaticResource RowDivider}"/>
@@ -440,8 +466,8 @@
                             <CheckBox x:Name="ChangePopupCheck"
                                       Checked="ChangePopup_Changed" Unchecked="ChangePopup_Changed">
                                 <StackPanel>
-                                    <TextBlock Text="Pop-up when the mode changes"/>
-                                    <TextBlock Text="After a tap on the buds, a profile, a call or a game" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Pop-ups"/>
+                                    <TextBlock Text="Mode changes, buds connecting, low battery" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </CheckBox>
                             <Button x:Name="ReleaseButton" Content="Hand over to phone now" Click="Release_Click"

@@ -91,13 +91,44 @@ public partial class App : System.Windows.Application
         _games.GameStateChanged += OnGameStateChanged;
         _foreground.Changed += app => Dispatcher.BeginInvoke(() => OnForegroundChanged(app));
         _audioSwitch = new AudioAutoSwitch(Devices);
+        _audioSwitch.Arrived += (mac, name) => Dispatcher.BeginInvoke(async () =>
+        {
+            // Give the control link a few seconds to bring the per-bud battery;
+            // after that, Windows' single battery value will do.
+            for (int i = 0; i < 10; i++)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                var d = Devices.ConnectedDevices.FirstOrDefault(x => x.Mac == mac && x.Connected);
+                if (d?.BatteryLeft != null || d?.BatteryRight != null) break;
+            }
+            ShowArrived(mac, name);
+        });
         _ = NowPlaying.InitAsync();
+        _ = CheckForUpdateAsync();
+        _updateTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(24) };
+        _updateTimer.Tick += (_, _) => _ = CheckForUpdateAsync();
+        _updateTimer.Start();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, ev) =>
         {
             if (ev.Category == Microsoft.Win32.UserPreferenceCategory.General)
                 Dispatcher.Invoke(() => { _trayIconLabel = ""; UpdateTrayText(); });
         };
         await Task.CompletedTask;
+    }
+
+    // ----- update check (GitHub release of this fork) -----
+    private System.Windows.Threading.DispatcherTimer? _updateTimer;
+    public bool UpdateAvailable { get; private set; }
+
+    private async Task CheckForUpdateAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(20)); // let startup and the buds settle first
+        if (await UpdateCheck.IsUpdateAvailableAsync() != true || UpdateAvailable) return;
+        UpdateAvailable = true;
+        _main?.SetUpdateAvailable(true);
+        _tray?.ShowBalloonTip(6000, "Update available",
+            "A newer NothingBuds is on GitHub. Open Settings to download it.",
+            System.Windows.Forms.ToolTipIcon.Info);
     }
 
     // ----- dot-matrix pop-up when the noise mode or EQ changes -----
@@ -165,9 +196,33 @@ public partial class App : System.Windows.Application
                              && _main.WindowState != System.Windows.WindowState.Minimized;
         bool show = Devices.ChangePopup && !windowInFront && _flyout?.IsVisible != true;
         Log.Info($"Pop-up: {big} {(show ? "shown" : "skipped (window in front or turned off)")}");
-        if (!show) return;
+        if (show) Bubble(big, d.Profile.MarketingName);
+    }
+
+    private bool WindowInFront() =>
+        _main is { IsActive: true, IsVisible: true } && _main.WindowState != System.Windows.WindowState.Minimized;
+
+    private void Bubble(string big, string small, bool alert = false)
+    {
         _overlay ??= new ChangeOverlay();
-        _overlay.Flash(big, d.Profile.MarketingName);
+        _overlay.Flash(big, small, alert);
+    }
+
+    /// <summary>"CONNECTED" with the battery, when the buds come up in Windows.</summary>
+    private void ShowArrived(string mac, string name)
+    {
+        if (!Devices.ChangePopup || WindowInFront() || _flyout?.IsVisible == true) return;
+        var d = Devices.ConnectedDevices.FirstOrDefault(x => x.Mac == mac && x.Connected);
+        string small;
+        if (d != null && (d.BatteryLeft.HasValue || d.BatteryRight.HasValue))
+        {
+            static string P(int? v) => v.HasValue ? $"{v}%" : "—";
+            small = $"L {P(d.BatteryLeft)}   R {P(d.BatteryRight)}"
+                    + (d.BatteryCase.HasValue ? $"   Case {d.BatteryCase}%" : "");
+        }
+        else small = WindowsBattery.Read(mac) is int w ? $"{w}%" : (d?.Profile.MarketingName ?? name);
+        Log.Info($"Pop-up: CONNECTED {small}");
+        Bubble("CONNECTED", small);
     }
 
     // ----- battery (tooltip + low-battery notifications) -----
@@ -207,7 +262,11 @@ public partial class App : System.Windows.Application
         if (charging || v >= BatteryRearm) { _lowWarned.Remove(key); return; }
         if (v > LowBattery || !_lowWarned.Add(key)) return;
         Log.Info($"Low battery: {label} {v}%");
-        _tray?.ShowBalloonTip(8000, "Low battery", $"{label}: {v}% left. Time to put them in the case.",
+        string name = Devices.ActiveDevice?.Profile.MarketingName ?? "NothingBuds";
+        // The dot-matrix pop-up, red; the Windows notification if pop-ups are off.
+        if (Devices.ChangePopup) Bubble($"{label.Replace(" earbud", "").ToUpperInvariant()} · {v}%",
+                                        $"{name} · low battery", alert: true);
+        else _tray?.ShowBalloonTip(8000, "Low battery", $"{label}: {v}% left. Time to put them in the case.",
             System.Windows.Forms.ToolTipIcon.Warning);
     }
 

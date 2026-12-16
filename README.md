@@ -35,7 +35,8 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 **Petites fonctionnalités**
 - Batterie lue via Windows même quand c'est le téléphone qui a les écouteurs.
 - Modes de réduction de bruit depuis le menu de l'icône.
-- Notifications : batterie faible, charge complète.
+- Pop-up en points quand les écouteurs se connectent (avec la batterie G / D / boîtier) et en rouge quand la batterie est faible. Notification Windows quand la charge est complète.
+- L'appli prévient quand une nouvelle version est disponible sur GitHub (bouton « Download » dans Settings).
 - Estimation du temps restant.
 - Pendant les appels (toutes les applis qui utilisent le micro) : EQ Vocals et Transparence, puis retour aux réglages d'avant.
 - Faible latence activée automatiquement pendant les jeux en plein écran.
@@ -47,6 +48,7 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 - Titre en cours (Spotify, navigateur…) avec précédent / lecture / suivant.
 - Radar pour retrouver un écouteur perdu, grâce à son signal Bluetooth.
 - Petite pop-up en points quand le mode change hors de la fenêtre (tap sur les écouteurs, profil, appel, jeu).
+- Double connexion : voir le PC et le téléphone connectés aux écouteurs, en déconnecter un, activer ou couper le multipoint.
 - Les écouteurs Nothing/CMF connectés à Windows s'ajoutent tout seuls, sans « Add device ».
 
 Chaque automatisme a son interrupteur dans les réglages.

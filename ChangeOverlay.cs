@@ -70,9 +70,11 @@ public sealed class ChangeOverlay : Window
     }
 
     /// <summary>Shows e.g. ("TRANSPARENCY", "CMF Buds Pro 2") low in the middle of the cursor's screen.</summary>
-    public void Flash(string big, string small)
+    public void Flash(string big, string small, bool alert = false)
     {
         _big.Text = big;
+        _big.Foreground = alert ? Res("RedTextBrush") : Brushes.White;
+        _hold.Interval = TimeSpan.FromSeconds(alert ? 4 : 1.6);
         _small.Text = small;
         if (!IsVisible) Show();
         UpdateLayout();

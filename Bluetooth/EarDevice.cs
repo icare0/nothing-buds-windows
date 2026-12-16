@@ -324,6 +324,7 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
             (Cmd.AdvancedEqRead, () => true),
             (Cmd.BassRead, () => Profile.HasBass),
             (Cmd.PersonalAncRead, () => Profile.HasPersonalAnc),
+            (Cmd.DualRead, () => true),
         };
         foreach (var (cmd, gate) in steps)
         {
@@ -351,6 +352,18 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
                     break;
                 case Cmd.EventSources:
                     ParseSources(p);
+                    if (DualEnabled == true) RequestDualList(reset: true);
+                    break;
+                case Cmd.RespDual:
+                    if (p.Length >= 1)
+                    {
+                        DualEnabled = p[0] == 1;
+                        if (DualEnabled == true) RequestDualList(reset: true);
+                        else { _dualDevices = new(); OnPropertyChanged(nameof(DualDevices)); }
+                    }
+                    break;
+                case Cmd.RespDualList:
+                    ParseDualList(p);
                     break;
                 case Cmd.RespFirmware:
                     Firmware = Encoding.ASCII.GetString(p).Trim('\0');
@@ -416,6 +429,74 @@ public sealed class EarDevice : INotifyPropertyChanged, IDisposable
             string[] f = line.Trim().Split(',');
             if (f.Length >= 3 && f[1] == "4" && f[2].Length > 0) SerialNumber = f[2];
         }
+    }
+
+    // ----- dual connection (shown only when the buds answer 0xC027) -----
+    // Adapted from Deepanshu0211/nothing-buds-windows (MIT).
+    public sealed record DualDevice(string Mac, string Name, bool Connected, bool IsSelf);
+    private bool? _dualEnabled;
+    public bool? DualEnabled { get => _dualEnabled; private set => Set(ref _dualEnabled, value); }
+    private List<DualDevice> _dualDevices = new();
+    public IReadOnlyList<DualDevice> DualDevices => _dualDevices;
+    private int _dualPages, _dualTotal = -1;
+    private DateTime _dualListAt = DateTime.MinValue;
+
+    public async Task SetDualAsync(bool on)
+    {
+        DualEnabled = on;
+        Fire(Cmd.SetDual, new byte[] { (byte)(on ? 1 : 0) });
+        await Task.Delay(400);
+        Fire(Cmd.DualRead);
+    }
+
+    public async Task DualConnectAsync(string mac, bool connect)
+    {
+        var payload = new byte[7];
+        payload[0] = (byte)(connect ? 1 : 0);
+        BluetoothEndPoint.ParseMac(mac).CopyTo(payload, 1);
+        Fire(Cmd.DualConnect, payload);
+        await Task.Delay(1500);
+        RequestDualList(reset: true, force: true);
+    }
+
+    /// <summary>Pages through the buds' device list. Never asks past the end: on the
+    /// CMF Buds 2a (fw 1.0.1.60) a start index beyond the list hangs the firmware.</summary>
+    private void RequestDualList(bool reset, bool force = false)
+    {
+        if (reset)
+        {
+            if (!force && DateTime.UtcNow - _dualListAt < TimeSpan.FromSeconds(3)) return;
+            _dualListAt = DateTime.UtcNow;
+            _dualDevices = new(); _dualPages = 0; _dualTotal = -1;
+        }
+        else if (_dualTotal < 0 || _dualDevices.Count >= _dualTotal) return;
+        if (_dualPages++ >= 4) return;
+        Fire(Cmd.DualList, new byte[] { (byte)(_dualDevices.Count & 0xFF) });
+    }
+
+    private void ParseDualList(byte[] p)
+    {
+        // Layout: [total devices, start index, devices in this page, entries...]
+        // entry: flags (low nibble = connected, high nibble = the device asking), mac x6, name length, name
+        if (p.Length < 3) return;
+        _dualTotal = p[0];
+        int count = p[2], off = 3, added = 0;
+        var list = new List<DualDevice>(_dualDevices);
+        for (int i = 0; i < count && off + 8 <= p.Length; i++)
+        {
+            byte flags = p[off];
+            string mac = string.Join(":", p.Skip(off + 1).Take(6).Select(b => b.ToString("X2")));
+            int nameLen = p[off + 7] & 0x7F;
+            string name = off + 8 + nameLen <= p.Length ? Encoding.UTF8.GetString(p, off + 8, nameLen).Trim('\0') : "";
+            off += 8 + nameLen;
+            if (list.Any(x => x.Mac == mac)) continue;
+            list.Add(new DualDevice(mac, string.IsNullOrWhiteSpace(name) ? mac : name,
+                                    (flags & 0x0F) != 0, (flags & 0xF0) != 0));
+            added++;
+        }
+        _dualDevices = list;
+        OnPropertyChanged(nameof(DualDevices));
+        if (added > 0 && _dualDevices.Count < _dualTotal) RequestDualList(reset: false);
     }
 
     private void ParseSources(byte[] p)

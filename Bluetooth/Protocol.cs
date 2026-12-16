@@ -105,6 +105,13 @@ public static class Cmd
     // A source device (PC, phone) linking to the buds (dual connection), pushed when it connects:
     // count, then per device 6-byte address (big-endian) + 1 state byte (01 = linked). Live-seen on B172.
     public const ushort EventSources = 0xE00E;  // 57358
+    // Dual connection (multipoint), per ear-web dual_connect.js; adapted from Deepanshu0211's fork (MIT).
+    public const ushort DualRead = 0xC027;      // -> 0x4027 [enabled]
+    public const ushort RespDual = 0x4027;
+    public const ushort DualList = 0xC028;      // [startIndex] -> 0x4028
+    public const ushort RespDualList = 0x4028;
+    public const ushort SetDual = 0xF01A;       // [1|0]
+    public const ushort DualConnect = 0xF01B;   // [1 connect|0 disconnect, mac x6]
     public const ushort RingAck = 0x7002;      // 28674, empty ACK to F002 (side unknown)
 }
 
