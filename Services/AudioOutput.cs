@@ -185,6 +185,44 @@ public static class AudioDevices
         [PreserveSig] int GetPeakValue(out float peak);
     }
 
+    /// <summary>Master volume (0..1) of one output, or null when it can't be read.</summary>
+    public static float? GetVolume(string endpointId)
+    {
+        float? result = null;
+        WithVolume(endpointId, v => { if (v.GetMasterVolumeLevelScalar(out float l) == 0) result = l; });
+        return result;
+    }
+
+    public static bool SetVolume(string endpointId, float level)
+    {
+        bool ok = false;
+        WithVolume(endpointId, v =>
+        {
+            ok = v.SetMasterVolumeLevelScalar(Math.Clamp(level, 0, 1), Guid.Empty) == 0;
+            if (level > 0) v.SetMute(false, Guid.Empty);
+        });
+        return ok;
+    }
+
+    private static void WithVolume(string endpointId, Action<IAudioEndpointVolume> act)
+    {
+        var en = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        try
+        {
+            if (en.GetDevice(endpointId, out var dev) != 0) return;
+            try
+            {
+                var iid = typeof(IAudioEndpointVolume).GUID;
+                dev.Activate(ref iid, 0x17, IntPtr.Zero, out object v);
+                try { act((IAudioEndpointVolume)v); }
+                finally { Marshal.ReleaseComObject(v); }
+            }
+            finally { Marshal.ReleaseComObject(dev); }
+        }
+        catch { }
+        finally { Marshal.ReleaseComObject(en); }
+    }
+
     /// <summary>Left/right channel levels (0..1) of one output; 1/1 is normal.</summary>
     public static bool SetBalance(string endpointId, float left, float right)
     {

@@ -82,6 +82,24 @@
                 </UniformGrid>
             </Border>
 
+            <!-- Windows volume of the buds: a dot meter you click, drag or scroll -->
+            <Grid x:Name="VolRow" Margin="0,18,0,0" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="VolLabel" Text="VOLUME" FontFamily="{StaticResource NDot}" FontSize="11"
+                           Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="VolValue" Text="" FontFamily="{StaticResource NDot}" FontSize="11"
+                           HorizontalAlignment="Right"/>
+                <Grid x:Name="VolTrack" Grid.Row="1" Margin="0,8,0,0" Height="20" Background="Transparent" Cursor="Hand"
+                      MouseLeftButtonDown="Vol_Down" MouseMove="Vol_Move" MouseLeftButtonUp="Vol_Up"
+                      MouseWheel="Vol_Wheel">
+                    <ProgressBar x:Name="VolBar" Minimum="0" Maximum="1" Value="0" VerticalAlignment="Center"
+                                 IsHitTestVisible="False"/>
+                </Grid>
+            </Grid>
+
             <!-- Now playing: track + play / pause -->
             <Border x:Name="NowRow" Background="{StaticResource Card2Brush}" CornerRadius="18" Padding="10,10,8,10"
                     Margin="0,16,0,0" Visibility="Collapsed">

@@ -583,8 +583,8 @@ public sealed record AppProfile(string App, NothingBuds.Bluetooth.AncMode? Anc, 
 {
     public string Summary(Func<int, string> eqName) => string.Join("  ·  ", new[]
     {
-        Anc?.ToString(),
+        Anc is { } a ? Loc.T(a == NothingBuds.Bluetooth.AncMode.High ? "Noise cancelling" : a.ToString()) : null,
         Eq is int e ? eqName(e) : null,
-        LowLag is bool l ? (l ? "Low lag" : "Normal lag") : null,
+        LowLag is bool l ? Loc.T(l ? "Low lag" : "Normal lag") : null,
     }.Where(x => x != null));
 }

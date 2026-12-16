@@ -36,8 +36,11 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 - Batterie lue via Windows même quand c'est le téléphone qui a les écouteurs.
 - Modes de réduction de bruit depuis le menu de l'icône.
 - Pop-up en points quand les écouteurs se connectent (avec la batterie G / D / boîtier) et en rouge quand la batterie est faible. Notification Windows quand la charge est complète.
-- L'appli prévient quand une nouvelle version est disponible sur GitHub (bouton « Download » dans Settings).
+- L'appli prévient quand une nouvelle version est disponible sur GitHub (bouton « Télécharger » dans Réglages).
 - Estimation du temps restant.
+- Interface en français si Windows est en français, en anglais sinon.
+- Volume des écouteurs en points dans le mini-panneau (clic, glisser ou molette).
+- Clic sur la barre de progression de la musique pour avancer ou reculer (si l'appli qui joue l'accepte).
 - Pendant les appels (toutes les applis qui utilisent le micro) : EQ Vocals et Transparence, puis retour aux réglages d'avant.
 - Faible latence activée automatiquement pendant les jeux en plein écran.
 - Infos de l'appareil, autres appareils connectés aux écouteurs.

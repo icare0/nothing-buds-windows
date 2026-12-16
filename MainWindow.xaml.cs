@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     {
         _devices = devices;
         InitializeComponent();
+        Services.Loc.Apply(this);
         SourceInitialized += (_, _) =>
         {
             // Dark title bar to match the app + Windows dark theme
@@ -127,7 +128,7 @@ public partial class MainWindow : Window
             : "another device").ToList();
         names.Remove("this PC");
         if (names.Count == 0) return "";
-        return "Also connected: " + string.Join(", ", names.Distinct());
+        return Services.Loc.T("Also connected: ") + string.Join(", ", names.Distinct());
     }
 
     private void Active_Changed(object? sender, PropertyChangedEventArgs e) =>
@@ -145,9 +146,9 @@ public partial class MainWindow : Window
             FindCard.IsEnabled = live;
             if (d == null)
             {
-                DeviceNameText.Text = "My devices";
-                StatusText.Text = _devices.State;
-                FirmwareText.Text = "Firmware: —";
+                DeviceNameText.Text = Services.Loc.T("My devices");
+                StatusText.Text = Services.Loc.T(_devices.State);
+                FirmwareText.Text = Services.Loc.T("Firmware: —");
                 SourcesText.Visibility = Visibility.Collapsed;
                 BattLRun.Text = BattRRun.Text = "—";
                 BattLUnit.Text = BattRUnit.Text = "";
@@ -160,8 +161,8 @@ public partial class MainWindow : Window
             }
             var p = d.Profile;
             DeviceNameText.Text = p.MarketingName;
-            StatusText.Text = live ? "Connected" : "Disconnected — retrying…";
-            FirmwareText.Text = (string.IsNullOrEmpty(d.Firmware) ? "Firmware: —" : $"Firmware: {d.Firmware}")
+            StatusText.Text = Services.Loc.T(live ? "Connected" : "Disconnected — retrying…");
+            FirmwareText.Text = Services.Loc.T(string.IsNullOrEmpty(d.Firmware) ? "Firmware: —" : $"Firmware: {d.Firmware}")
                 + (string.IsNullOrEmpty(d.SerialNumber) ? "" : $"  ·  S/N {d.SerialNumber}");
             string sources = DescribeSources(d.Sources);
             SourcesText.Text = sources;
@@ -175,7 +176,7 @@ public partial class MainWindow : Window
             // The buds only report the case battery while at least one bud sits in it.
             BattCaseText.Text = d.BatteryCase.HasValue
                 ? $"Case  {d.BatteryCase}%{(d.ChargingCase ? "  ·  charging" : "")}"
-                : live ? "Case  ·  place a bud inside to read it" : "";
+                : live ? Services.Loc.T("Case  ·  place a bud inside to read it") : "";
 
             var timeLeft = _devices.Battery.TimeLeft();
             RemainingText.Text = live && timeLeft is TimeSpan tl ? Services.BatteryTracker.Format(tl, false) : "";
@@ -194,9 +195,9 @@ public partial class MainWindow : Window
             UpdateEqLayout(d);
             BassEnable.IsChecked = d.BassEnabled;
             PaintBass(d.BassLevel, d.BassEnabled);
-            BassSub.Text = d.BassEnabled ? $"On · Level {d.BassLevel}" : "Off";
-            RingL.Content = d.RingingLeft ? "Stop left" : "Ring left";
-            RingR.Content = d.RingingRight ? "Stop right" : "Ring right";
+            BassSub.Text = d.BassEnabled ? $"{Services.Loc.T("On")} · {(Services.Loc.French ? "Niveau" : "Level")} {d.BassLevel}" : Services.Loc.T("Off");
+            RingL.Content = Services.Loc.T(d.RingingLeft ? "Stop left" : "Ring left");
+            RingR.Content = Services.Loc.T(d.RingingRight ? "Stop right" : "Ring right");
             InEarCheck.IsChecked = d.InEar;
             PersonalAncCheck.IsChecked = d.PersonalAnc;
             LatencyCheck.IsChecked = d.Latency;
@@ -374,7 +375,7 @@ public partial class MainWindow : Window
     {
         var rb = new System.Windows.Controls.RadioButton
         {
-            Content = o.Label,
+            Content = Services.Loc.T(o.Label),
             Tag = o.Value,
             GroupName = "EQPRESET",
             Style = (System.Windows.Style)FindResource("Chip"),
@@ -580,8 +581,11 @@ public partial class MainWindow : Window
         LvlMid.IsChecked = m == AncMode.Mid;
         LvlHigh.IsChecked = m == AncMode.High;
         LvlAdapt.IsChecked = m == AncMode.Adaptive;
+        // The strength only means something while cancelling: hide it otherwise
+        // (dimmed, it looked like an empty box).
         AncLevelRow.IsEnabled = IsNcFamily(m);
-        AncLevelRow.Opacity = IsNcFamily(m) ? 1 : 0.35;
+        if (AncLevelRow.Parent is FrameworkElement track)
+            track.Visibility = IsNcFamily(m) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void AncMode_Checked(object sender, RoutedEventArgs e)
@@ -711,7 +715,7 @@ public partial class MainWindow : Window
         int lvl = _devices.ActiveDevice.BassLevel;
         await _devices.ActiveDevice.SetBassAsync(en, lvl);
         PaintBass(lvl, en);
-        BassSub.Text = en ? $"On · Level {lvl}" : "Off";
+        BassSub.Text = en ? $"{Services.Loc.T("On")} · {(Services.Loc.French ? "Niveau" : "Level")} {lvl}" : Services.Loc.T("Off");
     }
 
     private bool _bassDrag;
@@ -749,7 +753,7 @@ public partial class MainWindow : Window
         Services.Log.Info($"Bass tap x={x:F1} w={w:F1} frac={frac:F3} -> lvl={lvl}");
         bool en = BassEnable.IsChecked.GetValueOrDefault();
         PaintBass(lvl, en);
-        BassSub.Text = en ? $"On · Level {lvl}" : "Off";
+        BassSub.Text = en ? $"{Services.Loc.T("On")} · {(Services.Loc.French ? "Niveau" : "Level")} {lvl}" : Services.Loc.T("Off");
         _bassCts?.Cancel();
         var cts = _bassCts = new System.Threading.CancellationTokenSource();
         var dev = _devices.ActiveDevice;
@@ -811,9 +815,9 @@ public partial class MainWindow : Window
         if (!d.DualEnabled.HasValue) return;
         DualCard.IsEnabled = live;
         DualCheck.IsChecked = d.DualEnabled;
-        DualNote.Text = d.DualEnabled != true ? "Off: the buds stay with one device at a time."
+        DualNote.Text = Services.Loc.T(d.DualEnabled != true ? "Off: the buds stay with one device at a time."
             : d.DualDevices.Count == 0 ? "Looking for the devices these buds know…"
-            : "";
+            : "");
         DualNote.Visibility = DualNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         string key = string.Join("|", d.DualDevices.Select(x => $"{x.Mac}{x.Connected}{x.IsSelf}")) + d.DualEnabled;
@@ -830,7 +834,7 @@ public partial class MainWindow : Window
             {
                 var b = new System.Windows.Controls.Button
                 {
-                    Content = dev.Connected ? "Disconnect" : "Connect",
+                    Content = Services.Loc.T(dev.Connected ? "Disconnect" : "Connect"),
                     Style = (Style)FindResource("SecondaryButton"),
                     Margin = new Thickness(12, 0, 0, 0), Padding = new Thickness(18, 0, 18, 0),
                     VerticalAlignment = VerticalAlignment.Center,
@@ -846,8 +850,8 @@ public partial class MainWindow : Window
                 row.Children.Add(b);
             }
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = dev.IsSelf ? "This PC" : dev.Name, TextTrimming = TextTrimming.CharacterEllipsis });
-            var state = new TextBlock { Text = dev.Connected ? "Connected" : "Not connected", Margin = new Thickness(0, 2, 0, 0) };
+            text.Children.Add(new TextBlock { Text = dev.IsSelf ? Services.Loc.T("This PC") : dev.Name, TextTrimming = TextTrimming.CharacterEllipsis });
+            var state = new TextBlock { Text = Services.Loc.T(dev.Connected ? "Connected" : "Not connected"), Margin = new Thickness(0, 2, 0, 0) };
             state.Style = (Style)FindResource("Caption");
             text.Children.Add(state);
             row.Children.Add(text);
@@ -949,7 +953,7 @@ public partial class MainWindow : Window
     private async void AddDevice_Click(object sender, RoutedEventArgs e)
     {
         AddDeviceButton.IsEnabled = false;
-        ScanStatus.Text = "Scanning paired Bluetooth devices…";
+        ScanStatus.Text = Services.Loc.T("Scanning paired Bluetooth devices…");
         try
         {
             _lastScan = await _devices.ScanForNothingDevicesAsync(s => ScanStatus.Text = s);
@@ -957,12 +961,12 @@ public partial class MainWindow : Window
             if (_lastScan.Count == 0 && silent.Count > 0)
             {
                 ScanStatus.Text = $"Found {string.Join(", ", silent.Select(s => s.Name).Distinct())} but it did not answer. " +
-                    "Only one app can control the buds at a time: close Nothing X on your phone (or turn its Bluetooth off), open the case, then scan again.";
+                    Services.Loc.T("Only one app can control the buds at a time: close Nothing X on your phone (or turn its Bluetooth off), open the case, then scan again.");
                 ScanResults.Visibility = Visibility.Collapsed;
             }
             else if (_lastScan.Count == 0)
             {
-                ScanStatus.Text = "No Nothing/CMF buds found. Pair them in Windows Bluetooth settings first (case open, setup button 2s), then scan again.";
+                ScanStatus.Text = Services.Loc.T("No Nothing/CMF buds found. Pair them in Windows Bluetooth settings first (case open, setup button 2s), then scan again.");
                 ScanResults.Visibility = Visibility.Collapsed;
             }
             else
@@ -982,7 +986,9 @@ public partial class MainWindow : Window
         var pick = _lastScan[i];
         ScanStatus.Text = $"Connecting to {pick.Name}…";
         var dev = await _devices.AddAndConnectAsync(pick);
-        ScanStatus.Text = dev != null ? $"Added {pick.Name} — will auto-connect next launch." : "Connect failed.";
+        ScanStatus.Text = dev != null
+            ? (Services.Loc.French ? $"{pick.Name} ajouté — connexion auto au prochain lancement." : $"Added {pick.Name} — will auto-connect next launch.")
+            : Services.Loc.T("Connect failed.");
         ScanResults.Visibility = Visibility.Collapsed;
     }
 
@@ -1039,6 +1045,17 @@ public partial class MainWindow : Window
 
     private byte[]? _coverShown;
 
+    private async void NowSeek_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement track || track.ActualWidth <= 0) return;
+        double f = e.GetPosition(track).X / track.ActualWidth;
+        NowProgress.Value = f; // move at once; the next refresh shows where the app really is
+        bool ok = await NowPlaying.SeekAsync(f);
+        if (!ok) Log.Info("Seek: the app playing didn't accept it");
+        await Task.Delay(300);
+        RefreshNowPlaying();
+    }
+
     private static string Clock(TimeSpan t) =>
         t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
@@ -1075,23 +1092,23 @@ public partial class MainWindow : Window
         {
             radar.Stop();
             _radarTimer?.Stop();
-            RadarButton.Content = "Start radar";
-            RadarText.Text = "OFF";
+            RadarButton.Content = Services.Loc.T("Start radar");
+            RadarText.Text = Services.Loc.T("OFF");
             PaintRadar(null);
             return;
         }
         string? mac = _devices.ActiveDevice?.Mac
             ?? _devices.Remembered.OrderByDescending(r => r.LastConnected).FirstOrDefault()?.Mac;
-        if (mac == null) { RadarText.Text = "NO DEVICE"; return; }
+        if (mac == null) { RadarText.Text = Services.Loc.T("NO DEVICE"); return; }
         try { radar.Start(mac); }
         catch (Exception ex)
         {
             Log.Info("Radar failed: " + ex.Message);
-            RadarText.Text = "BLUETOOTH LE UNAVAILABLE";
+            RadarText.Text = Services.Loc.T("BLUETOOTH LE UNAVAILABLE");
             return;
         }
-        RadarButton.Content = "Stop radar";
-        RadarText.Text = "SEARCHING…";
+        RadarButton.Content = Services.Loc.T("Stop radar");
+        RadarText.Text = Services.Loc.T("SEARCHING…");
         PaintRadar(null);
         // No advert for a while: the buds are in the case, off, or out of range.
         _radarTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -1107,7 +1124,7 @@ public partial class MainWindow : Window
         if (DateTime.UtcNow - radar.LastSeen > TimeSpan.FromSeconds(8))
         {
             PaintRadar(null);
-            RadarText.Text = radar.LastSeen == DateTime.MinValue ? "SEARCHING…" : "LOST SIGNAL";
+            RadarText.Text = Services.Loc.T(radar.LastSeen == DateTime.MinValue ? "SEARCHING…" : "LOST SIGNAL");
         }
     }
 
@@ -1120,7 +1137,7 @@ public partial class MainWindow : Window
         int i = 0;
         foreach (var dot in RadarDots.Children.OfType<System.Windows.Shapes.Ellipse>())
             dot.Fill = i++ < bars ? (bars >= 5 ? on : white) : off;
-        if (dbm is double d) RadarText.Text = BudsRadar.Describe(d).ToUpperInvariant();
+        if (dbm is double d) RadarText.Text = Services.Loc.T(BudsRadar.Describe(d)).ToUpperInvariant();
     }
 
     // ----- per-app profiles -----
@@ -1132,7 +1149,7 @@ public partial class MainWindow : Window
     private static readonly (string Label, bool? Value)[] LagChoices =
         { ("Don't change", null), ("On", true), ("Off", false) };
 
-    private static ComboBoxItem Item(string label, object? tag) => new() { Content = label, Tag = tag };
+    private static ComboBoxItem Item(string label, object? tag) => new() { Content = Services.Loc.T(label), Tag = tag };
 
     private void InitProfileEditor()
     {
@@ -1144,7 +1161,7 @@ public partial class MainWindow : Window
     }
 
     private string EqName(int v) =>
-        _devices.ActiveDevice?.EqOptions.FirstOrDefault(o => o.Value == v)?.Label ?? $"EQ {v}";
+        Services.Loc.T(_devices.ActiveDevice?.EqOptions.FirstOrDefault(o => o.Value == v)?.Label ?? $"EQ {v}");
 
     private void FillEqChoices(int? select)
     {

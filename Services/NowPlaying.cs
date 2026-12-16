@@ -47,7 +47,7 @@ public static class NowPlaying
             if (pos < TimeSpan.Zero) pos = TimeSpan.Zero;
             if (dur > TimeSpan.Zero && pos > dur) pos = dur;
             return new TrackInfo(
-                string.IsNullOrWhiteSpace(props.Title) ? "Unknown track" : props.Title,
+                string.IsNullOrWhiteSpace(props.Title) ? Loc.T("Unknown track") : props.Title,
                 props.Artist ?? "", app, playing, pos, dur);
         }
         catch { return null; }
@@ -101,6 +101,21 @@ public static class NowPlaying
         if (raw.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) raw = raw[..^4];
         if (raw.Contains('.')) raw = raw[(raw.LastIndexOf('.') + 1)..];     // Publisher.App
         return raw.Length > 0 ? char.ToUpperInvariant(raw[0]) + raw[1..] : "an app";
+    }
+
+    /// <summary>Jumps to a point of the track (0..1). Some apps (often browsers) ignore it.</summary>
+    public static async Task<bool> SeekAsync(double fraction)
+    {
+        try
+        {
+            if (Session() is not { } s) return false;
+            var tl = s.GetTimelineProperties();
+            var dur = tl.EndTime - tl.StartTime;
+            if (dur <= TimeSpan.Zero) return false;
+            var target = tl.StartTime + TimeSpan.FromTicks((long)(dur.Ticks * Math.Clamp(fraction, 0, 1)));
+            return await s.TryChangePlaybackPositionAsync(target.Ticks);
+        }
+        catch { return false; }
     }
 
     public static async Task PreviousAsync() { if (Session() is { } s) await s.TrySkipPreviousAsync(); }

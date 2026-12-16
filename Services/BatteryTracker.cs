@@ -80,6 +80,6 @@ public sealed class BatteryTracker
         string v = mins >= 60
             ? (shortForm ? $"{mins / 60}h{mins % 60:00}" : $"{mins / 60} h {mins % 60:00}")
             : $"{mins} min";
-        return shortForm ? v : $"About {v} left";
+        return shortForm ? v : Loc.French ? $"Environ {v} restantes" : $"About {v} left";
     }
 }

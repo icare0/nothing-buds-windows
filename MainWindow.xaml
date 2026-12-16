@@ -141,8 +141,13 @@
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
-                                                <ProgressBar x:Name="NowProgress" Style="{StaticResource TrackProgress}"
-                                                             Minimum="0" Maximum="1" Value="0" VerticalAlignment="Center"/>
+                                                <!-- Click a dot to jump there -->
+                                                <Grid Background="Transparent" Cursor="Hand" Height="16"
+                                                      MouseLeftButtonDown="NowSeek_Click" ToolTip="Click to jump">
+                                                    <ProgressBar x:Name="NowProgress" Style="{StaticResource TrackProgress}"
+                                                                 Minimum="0" Maximum="1" Value="0" VerticalAlignment="Center"
+                                                                 IsHitTestVisible="False"/>
+                                                </Grid>
                                                 <TextBlock x:Name="NowTime" Grid.Column="1" Text="" Style="{StaticResource Caption}"
                                                            FontSize="11" Foreground="{StaticResource FaintBrush}" Margin="10,0,0,0"
                                                            VerticalAlignment="Center"/>

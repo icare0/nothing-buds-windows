@@ -126,8 +126,8 @@ public partial class App : System.Windows.Application
         if (await UpdateCheck.IsUpdateAvailableAsync() != true || UpdateAvailable) return;
         UpdateAvailable = true;
         _main?.SetUpdateAvailable(true);
-        _tray?.ShowBalloonTip(6000, "Update available",
-            "A newer NothingBuds is on GitHub. Open Settings to download it.",
+        _tray?.ShowBalloonTip(6000, Loc.T("Update available"),
+            Loc.T("A newer NothingBuds is on GitHub. Open Settings to download it."),
             System.Windows.Forms.ToolTipIcon.Info);
     }
 
@@ -178,9 +178,9 @@ public partial class App : System.Windows.Application
             if (!changed || settling) return;
             big = d.Anc switch
             {
-                NothingBuds.Bluetooth.AncMode.Transparency => "TRANSPARENCY",
-                NothingBuds.Bluetooth.AncMode.Off => "NOISE CONTROL OFF",
-                _ => $"ANC · {d.Anc.ToString().ToUpperInvariant()}",
+                NothingBuds.Bluetooth.AncMode.Transparency => Loc.T("TRANSPARENCY"),
+                NothingBuds.Bluetooth.AncMode.Off => Loc.T("NOISE CONTROL OFF"),
+                _ => $"ANC · {Loc.T(d.Anc.ToString()).ToUpperInvariant()}",
             };
         }
         else
@@ -188,7 +188,7 @@ public partial class App : System.Windows.Application
             bool changed = _shownEq != d.EqValue;
             _shownEq = d.EqValue;
             if (!changed || settling) return;
-            var label = d.EqOptions.FirstOrDefault(o => o.Value == d.EqValue)?.Label ?? "Custom";
+            var label = Loc.T(d.EqOptions.FirstOrDefault(o => o.Value == d.EqValue)?.Label ?? "Custom");
             big = $"EQ · {label.ToUpperInvariant()}";
         }
         // A minimized window can still count as "active", so look at what's really on screen.
@@ -217,12 +217,12 @@ public partial class App : System.Windows.Application
         if (d != null && (d.BatteryLeft.HasValue || d.BatteryRight.HasValue))
         {
             static string P(int? v) => v.HasValue ? $"{v}%" : "—";
-            small = $"L {P(d.BatteryLeft)}   R {P(d.BatteryRight)}"
-                    + (d.BatteryCase.HasValue ? $"   Case {d.BatteryCase}%" : "");
+            small = (Loc.French ? $"G {P(d.BatteryLeft)}   D {P(d.BatteryRight)}" : $"L {P(d.BatteryLeft)}   R {P(d.BatteryRight)}")
+                    + (d.BatteryCase.HasValue ? $"   {Loc.T("Case")} {d.BatteryCase}%" : "");
         }
         else small = WindowsBattery.Read(mac) is int w ? $"{w}%" : (d?.Profile.MarketingName ?? name);
         Log.Info($"Pop-up: CONNECTED {small}");
-        Bubble("CONNECTED", small);
+        Bubble(Loc.T("CONNECTED"), small);
     }
 
     // ----- battery (tooltip + low-battery notifications) -----
@@ -264,9 +264,11 @@ public partial class App : System.Windows.Application
         Log.Info($"Low battery: {label} {v}%");
         string name = Devices.ActiveDevice?.Profile.MarketingName ?? "NothingBuds";
         // The dot-matrix pop-up, red; the Windows notification if pop-ups are off.
-        if (Devices.ChangePopup) Bubble($"{label.Replace(" earbud", "").ToUpperInvariant()} · {v}%",
-                                        $"{name} · low battery", alert: true);
-        else _tray?.ShowBalloonTip(8000, "Low battery", $"{label}: {v}% left. Time to put them in the case.",
+        string side = key switch { "left" => Loc.T("LEFT"), "right" => Loc.T("RIGHT"), _ => Loc.T("BUDS") };
+        if (Devices.ChangePopup) Bubble($"{side} · {v}%", $"{name} · {Loc.T("low battery")}", alert: true);
+        else _tray?.ShowBalloonTip(8000, Loc.T("Low battery"),
+            Loc.French ? $"{Loc.T(label)} : {v} % restants. Range-les dans le boîtier."
+                       : $"{label}: {v}% left. Time to put them in the case.",
             System.Windows.Forms.ToolTipIcon.Warning);
     }
 
@@ -278,7 +280,7 @@ public partial class App : System.Windows.Application
         if (v < 100) { if (charging) _chargingSeen.Add(key); return; }
         if (!_chargingSeen.Remove(key) || !Devices.ChargeNotify) return;
         Log.Info($"Fully charged: {label}");
-        _tray?.ShowBalloonTip(6000, "Fully charged", $"{label}: 100 %.", System.Windows.Forms.ToolTipIcon.Info);
+        _tray?.ShowBalloonTip(6000, Loc.T("Fully charged"), $"{Loc.T(label)} : 100 %.", System.Windows.Forms.ToolTipIcon.Info);
     }
 
     // ----- per-app sound profiles -----
@@ -410,14 +412,14 @@ public partial class App : System.Windows.Application
                 Dispatcher.Invoke(() => { _flyout?.Hide(); ShowCentered(); });
         };
         var menu = new System.Windows.Forms.ContextMenuStrip();
-        menu.Items.Add("Open", null, (_, _) => Dispatcher.Invoke(ShowCentered));
+        menu.Items.Add(Loc.T("Open"), null, (_, _) => Dispatcher.Invoke(ShowCentered));
         // Noise control straight from the tray (borrows the buds if the phone has them)
         var ancItems = new (string Label, NothingBuds.Bluetooth.AncMode Mode)[]
         {
-            ("Noise cancelling", NothingBuds.Bluetooth.AncMode.High),
-            ("Adaptive", NothingBuds.Bluetooth.AncMode.Adaptive),
-            ("Transparency", NothingBuds.Bluetooth.AncMode.Transparency),
-            ("Off", NothingBuds.Bluetooth.AncMode.Off),
+            (Loc.T("Noise cancelling"), NothingBuds.Bluetooth.AncMode.High),
+            (Loc.T("Adaptive"), NothingBuds.Bluetooth.AncMode.Adaptive),
+            (Loc.T("Transparency"), NothingBuds.Bluetooth.AncMode.Transparency),
+            (Loc.T("Off"), NothingBuds.Bluetooth.AncMode.Off),
         }.Select(x =>
         {
             var item = new System.Windows.Forms.ToolStripMenuItem(x.Label) { Tag = x.Mode };
@@ -438,11 +440,11 @@ public partial class App : System.Windows.Application
                 item.Checked = known && a!.Anc == (NothingBuds.Bluetooth.AncMode)item.Tag!;
         };
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-        menu.Items.Add("Refresh", null, async (_, _) => { Devices.Resume(); await Devices.RefreshActiveAsync(); });
-        menu.Items.Add("Hand over to phone", null, (_, _) => Dispatcher.Invoke(() => { Devices.Release(); HideToTray(); }));
-        menu.Items.Add("Take buds back", null, (_, _) => Devices.Resume());
+        menu.Items.Add(Loc.T("Refresh"), null, async (_, _) => { Devices.Resume(); await Devices.RefreshActiveAsync(); });
+        menu.Items.Add(Loc.T("Hand over to phone"), null, (_, _) => Dispatcher.Invoke(() => { Devices.Release(); HideToTray(); }));
+        menu.Items.Add(Loc.T("Take buds back"), null, (_, _) => Devices.Resume());
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-        menu.Items.Add("Quit", null, (_, _) => Dispatcher.Invoke(Quit));
+        menu.Items.Add(Loc.T("Quit"), null, (_, _) => Dispatcher.Invoke(Quit));
         _tray.ContextMenuStrip = menu;
     }
 
@@ -451,11 +453,12 @@ public partial class App : System.Windows.Application
         if (_tray == null) return;
         var a = Devices.ActiveDevice;
         string win = _windowsBattery is int wb ? $" ({wb}%)" : "";
-        string left = Devices.Battery.TimeLeft() is TimeSpan t ? $" - {BatteryTracker.Format(t, true)} left" : "";
-        _tray.Text = Devices.Released ? $"NothingBuds - shared with phone{win}"
+        string left = Devices.Battery.TimeLeft() is TimeSpan t
+            ? (Loc.French ? $" - {BatteryTracker.Format(t, true)} restantes" : $" - {BatteryTracker.Format(t, true)} left") : "";
+        _tray.Text = Devices.Released ? $"NothingBuds - {(Loc.French ? "partagé avec le téléphone" : "shared with phone")}{win}"
             : a != null && a.Connected
             ? $"{a.Name} - L {a.BatteryLeft?.ToString() ?? "-"}% R {a.BatteryRight?.ToString() ?? "-"}%{left}"
-            : $"NothingBuds - disconnected{win}";
+            : $"NothingBuds - {(Loc.French ? "déconnecté" : "disconnected")}{win}";
         if (_tray.Text.Length >= 64) _tray.Text = _tray.Text[..63];
         UpdateTrayIcon(a);
     }
