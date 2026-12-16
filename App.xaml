@@ -213,39 +213,6 @@
             </Setter>
         </Style>
 
-        <!-- Compact noise-mode circle for the tray panel -->
-        <Style x:Key="AncCircleSmall" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-            <Setter Property="FontFamily" Value="{StaticResource Inter}"/>
-            <Setter Property="FontSize" Value="11.5"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <StackPanel HorizontalAlignment="Center" Background="Transparent">
-                            <Grid Width="48" Height="48">
-                                <Ellipse x:Name="Bg" Fill="{StaticResource Card2Brush}"/>
-                                <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}"
-                                           FontFamily="Segoe UI Symbol" FontSize="19" Foreground="#F2F2F2"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Grid>
-                            <ContentPresenter Margin="0,7,0,0" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Fill" Value="#26262A"/>
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bg" Property="Fill" Value="#F2F2F2"/>
-                                <Setter TargetName="Glyph" Property="Foreground" Value="Black"/>
-                                <Setter Property="Foreground" Value="#F2F2F2"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- Segment of a segmented control (sits inside a SegmentTrack border) -->
         <Style x:Key="AncLevel" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
@@ -412,7 +379,7 @@
                                     <ContentPresenter Grid.Column="0"
                                                       Content="{TemplateBinding SelectionBoxItem}"
                                                       VerticalAlignment="Center"
-                                                      TextElement.FontWeight="Normal"/>
+                                                      TextElement.FontWeight="SemiBold"/>
                                     <TextBlock Grid.Column="1" Text="▾" Foreground="{StaticResource MutedBrush}"
                                                VerticalAlignment="Center" FontSize="12"/>
                                 </Grid>

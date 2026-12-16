@@ -97,7 +97,7 @@ public partial class MainWindow : Window
 
         RememberedList.ItemsSource = null;
         RememberedList.ItemsSource =
-            _devices.Remembered.Select(r => r.Name).ToList();
+            _devices.Remembered.Select(r => $"{r.Name}  ({r.Mac})").ToList();
 
         var active = _devices.ActiveDevice;
         if (_bound != active)
@@ -140,18 +140,18 @@ public partial class MainWindow : Window
             bool live = d?.Connected == true;
             DeviceControls.IsEnabled = live;
             PageSound.IsEnabled = live;
-            FindButtons.IsEnabled = live; // the radar works without the control link
+            FindCard.IsEnabled = live;
             if (d == null)
             {
                 DeviceNameText.Text = "My devices";
                 StatusText.Text = _devices.State;
                 FirmwareText.Text = "Firmware: —";
                 SourcesText.Visibility = Visibility.Collapsed;
-                SetBatt(BattLRun, BattLUnit, BattBarL, null, false);
-                SetBatt(BattRRun, BattRUnit, BattBarR, null, false);
-                SetBatt(BattCRun, BattCUnit, BattBarC, null, false);
+                BattLRun.Text = BattRRun.Text = "—";
+                BattLUnit.Text = BattRUnit.Text = "";
+                BattBarL.Value = BattBarR.Value = 0;
+                BattCaseText.Text = "";
                 RemainingText.Text = "";
-                StatusDot.Opacity = 0.35;
                 AncSub.Text = "—";
                 BassSub.Text = "—";
                 return;
@@ -164,17 +164,19 @@ public partial class MainWindow : Window
             string sources = DescribeSources(d.Sources);
             SourcesText.Text = sources;
             SourcesText.Visibility = live && sources.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-            SetBatt(BattLRun, BattLUnit, BattBarL, d.BatteryLeft, d.ChargingLeft);
-            SetBatt(BattRRun, BattRUnit, BattBarR, d.BatteryRight, d.ChargingRight);
+            BattLRun.Text = Batt(d.BatteryLeft);
+            BattLUnit.Text = BattUnit(d.BatteryLeft, d.ChargingLeft);
+            BattRRun.Text = Batt(d.BatteryRight);
+            BattRUnit.Text = BattUnit(d.BatteryRight, d.ChargingRight);
+            BattBarL.Value = d.BatteryLeft ?? 0;
+            BattBarR.Value = d.BatteryRight ?? 0;
             // The buds only report the case battery while at least one bud sits in it.
-            SetBatt(BattCRun, BattCUnit, BattBarC, d.BatteryCase, d.ChargingCase);
-            BattCRun.ToolTip = d.BatteryCase.HasValue ? null : "Put a bud in the case to read it";
-            StatusDot.Opacity = live ? 1 : 0.35;
+            BattCaseText.Text = d.BatteryCase.HasValue
+                ? $"Case  {d.BatteryCase}%{(d.ChargingCase ? "  ·  charging" : "")}"
+                : live ? "Case  ·  place a bud inside to read it" : "";
 
             var timeLeft = _devices.Battery.TimeLeft();
-            RemainingText.Text = live && timeLeft is TimeSpan tl
-                ? "  ·  " + Services.BatteryTracker.Format(tl, false).Replace("About ", "")
-                : "";
+            RemainingText.Text = live && timeLeft is TimeSpan tl ? Services.BatteryTracker.Format(tl, false) : "";
 
             // Feature gating per model profile.
             NoiseCard.Visibility = p.HasAnc ? Visibility.Visible : Visibility.Collapsed;
@@ -240,7 +242,7 @@ public partial class MainWindow : Window
             string color = c; // closure copy
             var btn = new System.Windows.Controls.Button
             {
-                Width = 22, Height = 22, Margin = new Thickness(1, 0, 1, 0),
+                Width = 26, Height = 26, Margin = new Thickness(2, 0, 2, 0),
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = color,
                 MinHeight = 0, Padding = new Thickness(0),
@@ -263,7 +265,7 @@ public partial class MainWindow : Window
             };
             var ring = new System.Windows.Controls.Border
             {
-                Width = 20, Height = 20, CornerRadius = new System.Windows.CornerRadius(10),
+                Width = 24, Height = 24, CornerRadius = new System.Windows.CornerRadius(12),
                 Background = System.Windows.Media.Brushes.Transparent,
                 BorderThickness = new Thickness(color == d.SelectedColor ? 2 : (NeedsOutline(color) ? 1 : 0)),
                 BorderBrush = color == d.SelectedColor
@@ -271,7 +273,7 @@ public partial class MainWindow : Window
                     : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x6e, 0x72, 0x76)),
                 Child = new System.Windows.Shapes.Ellipse
                 {
-                    Width = 12, Height = 12, Fill = ColorDotBrush(color),
+                    Width = 16, Height = 16, Fill = ColorDotBrush(color),
                 },
             };
             btn.Content = ring;
@@ -545,20 +547,6 @@ public partial class MainWindow : Window
             }
             catch (TaskCanceledException) { }
         });
-    }
-
-    /// <summary>One battery column: dot-matrix number (grey when unknown, red when low)
-    /// and a meter snapped to whole dots.</summary>
-    private void SetBatt(System.Windows.Documents.Run val, System.Windows.Documents.Run unit,
-        System.Windows.Controls.ProgressBar bar, int? v, bool charging)
-    {
-        val.Text = Batt(v);
-        unit.Text = BattUnit(v, charging);
-        val.Foreground = !v.HasValue ? (System.Windows.Media.Brush)FindResource("FaintBrush")
-            : v <= 15 && !charging ? (System.Windows.Media.Brush)FindResource("RedTextBrush")
-            : System.Windows.Media.Brushes.WhiteSmoke;
-        const int dots = 13;
-        bar.Value = v is int x ? Math.Round(x * dots / 100.0) * 100.0 / dots : 0;
     }
 
     // Big dot-matrix number + small unit ("%", "% +" while charging).

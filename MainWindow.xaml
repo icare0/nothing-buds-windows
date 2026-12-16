@@ -48,84 +48,66 @@
                     </GroupBox>
                     <StackPanel x:Name="DeviceControls">
                         <!-- Hero: name, buds, battery -->
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24,22" Margin="0,0,0,12">
+                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="22,20" Margin="0,0,0,12">
                             <StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="DeviceNameText" Text="No device"
-                                               FontFamily="{StaticResource NType}" FontSize="28"
-                                               Foreground="#F2F2F2" TextTrimming="CharacterEllipsis"/>
-                                    <!-- Render colour, top-right like a swatch -->
-                                    <StackPanel x:Name="ColorDots" Grid.Column="1" Orientation="Horizontal"
-                                    VerticalAlignment="Center" Margin="12,0,-4,0"/>
-                                </Grid>
+                                <TextBlock x:Name="DeviceNameText" Text="No device"
+                                           FontFamily="{StaticResource NType}" FontSize="28"
+                                           Foreground="#F2F2F2" TextWrapping="Wrap"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                    <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="#F2F2F2" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <Ellipse Width="6" Height="6" Fill="#F2F2F2" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBlock x:Name="StatusText" Text="Disconnected" Style="{StaticResource Caption}"/>
-                                    <TextBlock x:Name="RemainingText" Text="" Style="{StaticResource Caption}" Margin="0"/>
                                 </StackPanel>
                                 <TextBlock x:Name="FirmwareText" Text="" Visibility="Collapsed" Style="{StaticResource Caption}"/>
                                 <TextBlock x:Name="SourcesText" Text="" Visibility="Collapsed" Style="{StaticResource Caption}"
-                                           Margin="14,2,0,0"/>
+                                           Margin="0,2,0,0"/>
 
-                                <Grid Margin="0,18,0,0" x:Name="BudPairGrid">
+                                <Grid Margin="0,12,0,0" x:Name="BudPairGrid">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition/><ColumnDefinition/>
                                     </Grid.ColumnDefinitions>
-                                    <Image x:Name="BudImgL" Grid.Column="0" Height="96" Stretch="Uniform"
+                                    <Image x:Name="BudImgL" Grid.Column="0" Height="92" Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality"
                                            Source="Assets/Buds/espeon_black_left.png"/>
-                                    <Image x:Name="BudImgR" Grid.Column="1" Height="96" Stretch="Uniform"
+                                    <Image x:Name="BudImgR" Grid.Column="1" Height="92" Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality"
                                            Source="Assets/Buds/espeon_black_right.png"/>
                                 </Grid>
-                                <Image x:Name="BudImgSingle" Height="96" Stretch="Uniform"
+                                <Image x:Name="BudImgSingle" Height="92" Stretch="Uniform"
                                        RenderOptions.BitmapScalingMode="HighQuality"
-                                       Margin="0,18,0,0" Visibility="Collapsed"/>
+                                       Margin="0,12,0,0" Visibility="Collapsed"/>
+                                <StackPanel x:Name="ColorDots" Orientation="Horizontal" HorizontalAlignment="Center"
+                                            Margin="0,6,0,0"/>
 
-                                <!-- Battery: dot-matrix numbers over 13-dot meters (whole dots, never clipped) -->
-                                <Grid Margin="0,22,0,0">
+                                <!-- Battery: big dot-matrix numbers over dot meters -->
+                                <Grid Margin="0,14,0,0">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+                                        <ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="LEFT" FontFamily="{StaticResource NDot}" FontSize="11"
                                                    Foreground="{StaticResource MutedBrush}"/>
-                                        <TextBlock Margin="0,6,0,10">
-                                            <Run x:Name="BattLRun" Text="—" FontFamily="{StaticResource NDot}" FontSize="34"/><Run
-                                                 x:Name="BattLUnit" Text="" FontFamily="{StaticResource NDot}" FontSize="14"
+                                        <TextBlock Margin="0,4,0,8">
+                                            <Run x:Name="BattLRun" Text="—" FontFamily="{StaticResource NDot}" FontSize="36"/><Run
+                                                 x:Name="BattLUnit" Text="%" FontFamily="{StaticResource NDot}" FontSize="16"
                                                  Foreground="{StaticResource MutedBrush}"/>
                                         </TextBlock>
-                                        <ProgressBar x:Name="BattBarL" Minimum="0" Maximum="100" Value="0"
-                                                     Width="117" HorizontalAlignment="Left"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="RIGHT" FontFamily="{StaticResource NDot}" FontSize="11"
-                                                   Foreground="{StaticResource MutedBrush}"/>
-                                        <TextBlock Margin="0,6,0,10">
-                                            <Run x:Name="BattRRun" Text="—" FontFamily="{StaticResource NDot}" FontSize="34"/><Run
-                                                 x:Name="BattRUnit" Text="" FontFamily="{StaticResource NDot}" FontSize="14"
-                                                 Foreground="{StaticResource MutedBrush}"/>
-                                        </TextBlock>
-                                        <ProgressBar x:Name="BattBarR" Minimum="0" Maximum="100" Value="0"
-                                                     Width="117" HorizontalAlignment="Left"/>
+                                        <ProgressBar x:Name="BattBarL" Minimum="0" Maximum="100" Value="0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="CASE" FontFamily="{StaticResource NDot}" FontSize="11"
+                                        <TextBlock Text="RIGHT" FontFamily="{StaticResource NDot}" FontSize="11"
                                                    Foreground="{StaticResource MutedBrush}"/>
-                                        <TextBlock Margin="0,6,0,10">
-                                            <Run x:Name="BattCRun" Text="—" FontFamily="{StaticResource NDot}" FontSize="34"/><Run
-                                                 x:Name="BattCUnit" Text="" FontFamily="{StaticResource NDot}" FontSize="14"
+                                        <TextBlock Margin="0,4,0,8">
+                                            <Run x:Name="BattRRun" Text="—" FontFamily="{StaticResource NDot}" FontSize="36"/><Run
+                                                 x:Name="BattRUnit" Text="%" FontFamily="{StaticResource NDot}" FontSize="16"
                                                  Foreground="{StaticResource MutedBrush}"/>
                                         </TextBlock>
-                                        <ProgressBar x:Name="BattBarC" Minimum="0" Maximum="100" Value="0"
-                                                     Width="117" HorizontalAlignment="Left"/>
+                                        <ProgressBar x:Name="BattBarR" Minimum="0" Maximum="100" Value="0"/>
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock x:Name="BattCaseText" Text="" Visibility="Collapsed"/>
+                                <TextBlock x:Name="RemainingText" Text="" Style="{StaticResource Caption}"
+                                           Foreground="#D8D8DC" Margin="0,16,0,0"/>
+                                <TextBlock x:Name="BattCaseText" Text="" Style="{StaticResource Caption}"
+                                           Foreground="{StaticResource FaintBrush}" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Border>
                         <!-- Noise control -->
@@ -306,41 +288,41 @@
 
                 <!-- FIND -->
                 <StackPanel x:Name="PageFind" Visibility="Collapsed">
-                    <!-- One card: ring the buds when they're near, radar when they're lost -->
+                    <!-- Find my buds -->
                     <GroupBox x:Name="FindCard" Header="FIND MY BUDS">
-                        <StackPanel>
-                            <UniformGrid x:Name="FindButtons" Columns="3" Rows="1" Margin="-4,10,-4,0">
-                                <Button x:Name="RingL" Content="Ring left" Click="RingL_Click"
-                                        Style="{StaticResource SecondaryButton}"/>
-                                <Button x:Name="RingR" Content="Ring right" Click="RingR_Click"
-                                        Style="{StaticResource SecondaryButton}"/>
-                                <Button x:Name="RingStop" Content="Stop" Click="RingStop_Click"
-                                        Style="{StaticResource DangerButton}"/>
-                            </UniformGrid>
-                            <Border Style="{StaticResource RowDivider}" Margin="0,18,0,16"/>
-                            <Grid>
+                        <UniformGrid x:Name="FindButtons" Columns="3" Rows="1" Margin="-4,10,-4,-4">
+                            <Button x:Name="RingL" Content="Ring left" Click="RingL_Click"
+                                    Style="{StaticResource SecondaryButton}"/>
+                            <Button x:Name="RingR" Content="Ring right" Click="RingR_Click"
+                                    Style="{StaticResource SecondaryButton}"/>
+                            <Button x:Name="RingStop" Content="Stop" Click="RingStop_Click"
+                                    Style="{StaticResource DangerButton}"/>
+                        </UniformGrid>
+                    </GroupBox>
+                    <!-- Radar: hot / cold from the buds' Bluetooth signal -->
+                    <GroupBox Header="RADAR">
+                        <StackPanel Margin="0,6,0,0">
+                            <TextBlock Text="Lost a bud? Start the radar and walk around: more dots, closer. The buds must be out of the case."
+                                       Style="{StaticResource Caption}"/>
+                            <Grid Margin="0,16,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="RADAR" FontFamily="{StaticResource NDot}" FontSize="11"
-                                               Foreground="{StaticResource MutedBrush}"/>
-                                    <TextBlock x:Name="RadarText" Text="OFF" FontFamily="{StaticResource NDot}" FontSize="22"
-                                               Margin="0,6,0,0"/>
+                                    <StackPanel x:Name="RadarDots" Orientation="Horizontal">
+                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
+                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="RadarText" Text="OFF" FontFamily="{StaticResource NDot}" FontSize="15"
+                                               Margin="0,10,0,0"/>
                                 </StackPanel>
                                 <Button x:Name="RadarButton" Grid.Column="1" Content="Start radar" Click="Radar_Click"
-                                        VerticalAlignment="Center" Margin="0"/>
+                                        Style="{StaticResource SecondaryButton}" Margin="0"/>
                             </Grid>
-                            <StackPanel x:Name="RadarDots" Orientation="Horizontal" Margin="0,16,0,0">
-                                <Ellipse Width="16" Height="16" Fill="{StaticResource TrackOffBrush}" Margin="0,0,10,0"/>
-                                <Ellipse Width="16" Height="16" Fill="{StaticResource TrackOffBrush}" Margin="0,0,10,0"/>
-                                <Ellipse Width="16" Height="16" Fill="{StaticResource TrackOffBrush}" Margin="0,0,10,0"/>
-                                <Ellipse Width="16" Height="16" Fill="{StaticResource TrackOffBrush}" Margin="0,0,10,0"/>
-                                <Ellipse Width="16" Height="16" Fill="{StaticResource TrackOffBrush}"/>
-                            </StackPanel>
-                            <TextBlock Text="Walk around: more dots, closer. Works with the buds out of the case."
-                                       Style="{StaticResource Caption}" Margin="0,12,0,0"/>
                         </StackPanel>
                     </GroupBox>
                 </StackPanel>
@@ -353,7 +335,7 @@
                                       Checked="CallEq_Changed" Unchecked="CallEq_Changed">
                                 <StackPanel>
                                     <TextBlock Text="Vocals EQ during calls"/>
-                                    <TextBlock Text="Any app using a microphone" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Switches when any app uses a microphone" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </CheckBox>
                             <Border Style="{StaticResource RowDivider}"/>
@@ -361,7 +343,7 @@
                                       Checked="CallAnc_Changed" Unchecked="CallAnc_Changed">
                                 <StackPanel>
                                     <TextBlock Text="Transparency during calls"/>
-                                    <TextBlock Text="Your mode comes back after the call" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Hear your own voice, back to your mode after" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </CheckBox>
                             <Border Style="{StaticResource RowDivider}"/>
@@ -369,7 +351,7 @@
                                       Checked="GameLag_Changed" Unchecked="GameLag_Changed">
                                 <StackPanel>
                                     <TextBlock Text="Low lag for games"/>
-                                    <TextBlock Text="While a fullscreen game is open" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="While a fullscreen game is in front" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </CheckBox>
                             <Border Style="{StaticResource RowDivider}"/>
@@ -377,7 +359,7 @@
                                       Checked="SoundFollows_Changed" Unchecked="SoundFollows_Changed">
                                 <StackPanel>
                                     <TextBlock Text="Sound follows the buds"/>
-                                    <TextBlock Text="Windows plays through the buds when they connect" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Windows switches its output to the buds when they connect" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </CheckBox>
                         </StackPanel>
@@ -385,7 +367,7 @@
                     <!-- Per-app profiles -->
                     <GroupBox Header="APP PROFILES">
                         <StackPanel Margin="0,6,0,0">
-                            <TextBlock Text="When the app is in front, the buds switch. They switch back after."
+                            <TextBlock Text="While one of these apps is in front, the buds switch to its settings, then back."
                                        Style="{StaticResource Caption}"/>
                             <ListBox x:Name="ProfileList" Margin="0,10,0,0" MaxHeight="150"
                                      SelectionChanged="ProfileList_SelectionChanged"/>
@@ -448,7 +430,7 @@
                                       Checked="Share_Changed" Unchecked="Share_Changed">
                                 <StackPanel>
                                     <TextBlock Text="Share with phone"/>
-                                    <TextBlock Text="Frees the buds 30 s after the window closes" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Frees the buds 30 s after you close this window" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </CheckBox>
                             <Border Style="{StaticResource RowDivider}"/>
