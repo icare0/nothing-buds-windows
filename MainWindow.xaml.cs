@@ -581,11 +581,10 @@ public partial class MainWindow : Window
         LvlMid.IsChecked = m == AncMode.Mid;
         LvlHigh.IsChecked = m == AncMode.High;
         LvlAdapt.IsChecked = m == AncMode.Adaptive;
-        // The strength only means something while cancelling: hide it otherwise
-        // (dimmed, it looked like an empty box).
-        AncLevelRow.IsEnabled = IsNcFamily(m);
-        if (AncLevelRow.Parent is FrameworkElement track)
-            track.Visibility = IsNcFamily(m) ? Visibility.Visible : Visibility.Collapsed;
+        // Always readable and clickable: picking a strength (or Adaptive) from
+        // Transparency / Off switches straight to it.
+        AncLevelRow.IsEnabled = true;
+        AncLevelRow.Opacity = 1;
     }
 
     private async void AncMode_Checked(object sender, RoutedEventArgs e)
