@@ -136,6 +136,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
             if (_windowVisible == value) return;
             _windowVisible = value;
             if (!value) _hiddenSince = DateTime.UtcNow;
+            else ClearRetryDelay(); // opening the window = try again now
         }
     }
 
@@ -261,6 +262,14 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
                 {
                     var live = ConnectedDevices.FirstOrDefault(d => d.Mac == r.Mac);
                     if (live != null && live.Connected) continue;
+                    if (!WindowVisible)
+                    {
+                        // Each attempt keeps the buds' radio busy and can make the music
+                        // drop, on the phone too. Leave them alone while Windows itself
+                        // sees them disconnected, and space out the failed tries.
+                        if (AudioDevices.BudsOutput(r.Name)?.Active == false) continue;
+                        if (_retryAt.TryGetValue(r.Mac, out var at) && DateTime.UtcNow < at) continue;
+                    }
                     await TryConnectAsync(r, CancellationToken.None, 4000);
                 }
                 UpdateState();
@@ -268,6 +277,29 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
             catch (Exception ex) { Log.Info($"Watchdog: {ex.Message}"); }
         }
         finally { _watchdogGate.Release(); }
+    }
+
+    // Failed reconnects wait 10 s, 20 s, 40 s… up to 2 min before the next try.
+    private readonly Dictionary<string, int> _retryFails = new();
+    private readonly Dictionary<string, DateTime> _retryAt = new();
+
+    private void NoteConnectResult(string mac, bool ok)
+    {
+        lock (_retryFails)
+        {
+            if (ok) { _retryFails.Remove(mac); _retryAt.Remove(mac); return; }
+            int fails = _retryFails.GetValueOrDefault(mac) + 1;
+            _retryFails[mac] = fails;
+            double wait = Math.Min(120, 10 * Math.Pow(2, Math.Min(fails - 1, 4)));
+            _retryAt[mac] = DateTime.UtcNow.AddSeconds(wait);
+            if (fails >= 2) Log.Info($"Next try for {mac} in {wait:0} s");
+        }
+    }
+
+    /// <summary>Called when the buds come back in Windows or the window opens.</summary>
+    public void ClearRetryDelay()
+    {
+        lock (_retryFails) { _retryFails.Clear(); _retryAt.Clear(); }
     }
 
     private DateTime _autoAddAt = DateTime.MinValue;
@@ -453,9 +485,15 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
             }
             PickActive();
             UpdateState();
+            NoteConnectResult(r.Mac, true);
             Log.Info($"Connected {r.Mac} ({dev.Name}) fw={dev.Firmware} L={dev.BatteryLeft} R={dev.BatteryRight} C={dev.BatteryCase} anc={dev.Anc} eq={dev.Listening}");
         }
-        catch (Exception ex) { Log.Info($"Connect failed {r.Mac}: {ex.Message}"); dev.Dispose(); }
+        catch (Exception ex)
+        {
+            Log.Info($"Connect failed {r.Mac}: {ex.Message}");
+            dev.Dispose();
+            NoteConnectResult(r.Mac, false);
+        }
         Changed?.Invoke();
     }
 

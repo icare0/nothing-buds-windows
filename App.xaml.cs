@@ -93,6 +93,7 @@ public partial class App : System.Windows.Application
         _audioSwitch = new AudioAutoSwitch(Devices);
         _audioSwitch.Arrived += (mac, name) => Dispatcher.BeginInvoke(async () =>
         {
+            Devices.ClearRetryDelay(); // back in Windows: reconnect without waiting
             // Give the control link a few seconds to bring the per-bud battery;
             // after that, Windows' single battery value will do.
             for (int i = 0; i < 10; i++)
