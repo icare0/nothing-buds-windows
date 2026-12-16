@@ -29,8 +29,12 @@ public static class NowPlaying
     private static GlobalSystemMediaTransportControlsSession? Session() =>
         _mgr?.GetCurrentSession() ?? _mgr?.GetSessions().FirstOrDefault();
 
+    // NOTHINGBUDS_NO_MEDIA=1 hides the player, for screenshots that shouldn't show what you listen to.
+    private static readonly bool Hidden = Environment.GetEnvironmentVariable("NOTHINGBUDS_NO_MEDIA") == "1";
+
     public static async Task<TrackInfo?> ReadAsync()
     {
+        if (Hidden) return null;
         try
         {
             var s = Session();
