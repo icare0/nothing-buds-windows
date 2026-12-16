@@ -129,6 +129,20 @@ public partial class TrayFlyout : Window
         finally { _nowBusy = false; }
     }
 
+    private async void NowPrev_Click(object sender, RoutedEventArgs e)
+    {
+        await NowPlaying.PreviousAsync();
+        await Task.Delay(400);
+        RefreshNowPlaying();
+    }
+
+    private async void NowNext_Click(object sender, RoutedEventArgs e)
+    {
+        await NowPlaying.NextAsync();
+        await Task.Delay(400);
+        RefreshNowPlaying();
+    }
+
     private async void NowPlay_Click(object sender, RoutedEventArgs e)
     {
         await NowPlaying.PlayPauseAsync();

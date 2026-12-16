@@ -1,7 +1,7 @@
 <Window x:Class="NothingBuds.TrayFlyout"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="NothingBuds" Width="372" SizeToContent="Height"
+        Title="NothingBuds" Width="404" SizeToContent="Height"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         Foreground="#F2F2F2">
@@ -26,8 +26,11 @@
                         <TextBlock x:Name="StateText" Text="—" Style="{StaticResource Caption}"/>
                     </StackPanel>
                 </StackPanel>
-                <Ellipse Grid.Column="1" Width="8" Height="8" Fill="{StaticResource RedBrush}"
-                         VerticalAlignment="Top" Margin="0,6,2,0"/>
+                <!-- Opens the full window (replaces the old button at the bottom) -->
+                <Button Grid.Column="1" Style="{StaticResource IconButton}" Click="Open_Click"
+                        Width="34" Height="34" MinHeight="34" VerticalAlignment="Top" ToolTip="Open NothingBuds">
+                    <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
+                </Button>
             </Grid>
 
             <!-- Battery: L / R / Case, or one Windows value while the phone has the buds -->
@@ -100,15 +103,23 @@
                         <TextBlock x:Name="NowSub" Style="{StaticResource Caption}" FontSize="11.5"
                                    TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <Button Grid.Column="2" Click="NowPlay_Click" Width="38" Height="38" MinHeight="38"
-                            Padding="0" Margin="0" ToolTip="Play / pause">
-                        <TextBlock x:Name="NowGlyph" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"/>
-                    </Button>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource IconButton}" Click="NowPrev_Click" ToolTip="Previous"
+                                Width="30" Height="30" MinHeight="30" Margin="0,0,4,0" Background="Transparent">
+                            <TextBlock Text="&#xE892;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"/>
+                        </Button>
+                        <Button Click="NowPlay_Click" Width="38" Height="38" MinHeight="38"
+                                Padding="0" Margin="0,0,4,0" ToolTip="Play / pause">
+                            <TextBlock x:Name="NowGlyph" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"/>
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Click="NowNext_Click" ToolTip="Next"
+                                Width="30" Height="30" MinHeight="30" Margin="0" Background="Transparent">
+                            <TextBlock Text="&#xE893;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"/>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <Button Content="Open NothingBuds" Click="Open_Click" Style="{StaticResource SecondaryButton}"
-                    HorizontalAlignment="Stretch" Margin="0,16,0,0"/>
         </StackPanel>
     </Border>
 </Window>
