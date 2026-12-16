@@ -75,7 +75,11 @@ public partial class App : System.Windows.Application
                     ShowCentered(); // first run: show Add-device UI
             });
         });
-        Devices.Changed += () => Dispatcher.Invoke(UpdateBattery);
+        Devices.Changed += () => Dispatcher.Invoke(() => { UpdateBattery(); WatchActive(); });
+        Devices.PropertyChanged += (_, ev) =>
+        {
+            if (ev.PropertyName == nameof(DeviceManager.ActiveDevice)) Dispatcher.BeginInvoke(WatchActive);
+        };
 
         // Battery: refresh tooltip + low-battery check every minute, also while the
         // phone holds the buds (Windows' own battery reading then).
@@ -94,6 +98,76 @@ public partial class App : System.Windows.Application
                 Dispatcher.Invoke(() => { _trayIconLabel = ""; UpdateTrayText(); });
         };
         await Task.CompletedTask;
+    }
+
+    // ----- dot-matrix pop-up when the noise mode or EQ changes -----
+    private ChangeOverlay? _overlay;
+    private NothingBuds.Bluetooth.EarDevice? _watched;
+    private DateTime _linkUpAt = DateTime.MinValue;
+    private NothingBuds.Bluetooth.AncMode? _shownAnc;
+    private int? _shownEq;
+
+    private void WatchActive()
+    {
+        var a = Devices.ActiveDevice;
+        if (a == _watched) return;
+        if (_watched != null) _watched.PropertyChanged -= OnBudsChanged;
+        _watched = a;
+        Baseline();
+        if (a != null) a.PropertyChanged += OnBudsChanged;
+    }
+
+    private void OnBudsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        string? p = e.PropertyName;
+        if (p == "Connected") Dispatcher.BeginInvoke(Baseline);
+        else if (p is "Anc" or "EqValue") Dispatcher.BeginInvoke(() => MaybeFlash(p));
+    }
+
+    // What the buds report right after (re)connecting is the starting point, not a change.
+    private void Baseline()
+    {
+        _linkUpAt = DateTime.UtcNow;
+        _shownAnc = _watched?.Anc;
+        _shownEq = _watched?.EqValue;
+    }
+
+    /// <summary>Pops up only for real changes made away from the window and the panel,
+    /// never for the values that stream in right after connecting.</summary>
+    private void MaybeFlash(string prop)
+    {
+        var d = Devices.ActiveDevice;
+        if (d == null || !d.Connected) return;
+        bool settling = DateTime.UtcNow - _linkUpAt < TimeSpan.FromSeconds(5);
+        string big;
+        if (prop == "Anc")
+        {
+            bool changed = _shownAnc != d.Anc;
+            _shownAnc = d.Anc;
+            if (!changed || settling) return;
+            big = d.Anc switch
+            {
+                NothingBuds.Bluetooth.AncMode.Transparency => "TRANSPARENCY",
+                NothingBuds.Bluetooth.AncMode.Off => "NOISE CONTROL OFF",
+                _ => $"ANC · {d.Anc.ToString().ToUpperInvariant()}",
+            };
+        }
+        else
+        {
+            bool changed = _shownEq != d.EqValue;
+            _shownEq = d.EqValue;
+            if (!changed || settling) return;
+            var label = d.EqOptions.FirstOrDefault(o => o.Value == d.EqValue)?.Label ?? "Custom";
+            big = $"EQ · {label.ToUpperInvariant()}";
+        }
+        // A minimized window can still count as "active", so look at what's really on screen.
+        bool windowInFront = _main is { IsActive: true, IsVisible: true }
+                             && _main.WindowState != System.Windows.WindowState.Minimized;
+        bool show = Devices.ChangePopup && !windowInFront && _flyout?.IsVisible != true;
+        Log.Info($"Pop-up: {big} {(show ? "shown" : "skipped (window in front or turned off)")}");
+        if (!show) return;
+        _overlay ??= new ChangeOverlay();
+        _overlay.Flash(big, d.Profile.MarketingName);
     }
 
     // ----- battery (tooltip + low-battery notifications) -----

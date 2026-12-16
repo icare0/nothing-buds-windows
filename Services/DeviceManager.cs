@@ -46,7 +46,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     private static readonly TimeSpan ReleaseAfterHidden = TimeSpan.FromSeconds(30);
     private sealed record Settings(bool ShareWithPhone = true, bool CallEq = true,
         bool CallTransparency = true, bool GameLowLag = true, bool ChargeNotify = true,
-        bool SoundFollowsBuds = true, List<AppProfile>? Profiles = null);
+        bool SoundFollowsBuds = true, List<AppProfile>? Profiles = null, bool ChangePopup = true);
 
     private bool _shareWithPhone = true;
     public bool ShareWithPhone
@@ -94,6 +94,14 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     {
         get => _soundFollowsBuds;
         set { if (SetField(ref _soundFollowsBuds, value)) SaveSettings(); }
+    }
+
+    private bool _changePopup = true;
+    /// <summary>Show a dot-matrix pop-up when the noise mode or EQ changes away from the window.</summary>
+    public bool ChangePopup
+    {
+        get => _changePopup;
+        set { if (SetField(ref _changePopup, value)) SaveSettings(); }
     }
 
     private List<AppProfile> _profiles = new();
@@ -144,6 +152,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
                 _gameLowLag = st.GameLowLag;
                 _chargeNotify = st.ChargeNotify;
                 _soundFollowsBuds = st.SoundFollowsBuds;
+                _changePopup = st.ChangePopup;
                 _profiles = st.Profiles ?? new();
             }
         }
@@ -156,7 +165,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         {
             Directory.CreateDirectory(StoreDir);
             File.WriteAllText(SettingsFile, JsonSerializer.Serialize(new Settings(_shareWithPhone, _callEq,
-                _callTransparency, _gameLowLag, _chargeNotify, _soundFollowsBuds, _profiles)));
+                _callTransparency, _gameLowLag, _chargeNotify, _soundFollowsBuds, _profiles, _changePopup)));
         }
         catch { }
     }
@@ -247,6 +256,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
                     DateTime.UtcNow - _hiddenSince > ReleaseAfterHidden)
                     Release();
                 if (Released) return;
+                await AutoAddAsync();
                 foreach (var r in _remembered.ToList())
                 {
                     var live = ConnectedDevices.FirstOrDefault(d => d.Mac == r.Mac);
@@ -258,6 +268,25 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
             catch (Exception ex) { Log.Info($"Watchdog: {ex.Message}"); }
         }
         finally { _watchdogGate.Release(); }
+    }
+
+    private DateTime _autoAddAt = DateTime.MinValue;
+
+    /// <summary>Nothing/CMF buds that are paired and connected to Windows but not in the list
+    /// yet are added by themselves, so a new pair shows up without "Add device".</summary>
+    /// <remarks>Adapted from Deepanshu0211/nothing-buds-windows (MIT).</remarks>
+    private async Task AutoAddAsync()
+    {
+        if (DateTime.UtcNow - _autoAddAt < TimeSpan.FromSeconds(15)) return;
+        _autoAddAt = DateTime.UtcNow;
+        foreach (var p in PairedScanner.GetPairedDevices())
+        {
+            if (IsRemembered(p.Mac)) continue;
+            if (DeviceCatalog.Resolve(p.Name) == DeviceCatalog.Generic) continue; // not Nothing/CMF buds
+            if (AudioDevices.BudsOutput(p.Name)?.Active != true) continue;        // not connected to Windows
+            Log.Info($"Auto-adding {p.Name} ({p.Mac}): connected to Windows");
+            await AddAndConnectAsync(p);
+        }
     }
 
     private void UpdateState()

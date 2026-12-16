@@ -37,6 +37,7 @@ public partial class MainWindow : Window
         _syncing = true;
         try { AutoStartCheck.IsChecked = AutoStart.IsEnabled(); } catch { }
         ShareCheck.IsChecked = _devices.ShareWithPhone;
+        ChangePopupCheck.IsChecked = _devices.ChangePopup;
         CallEqCheck.IsChecked = _devices.CallEq;
         CallAncCheck.IsChecked = _devices.CallTransparency;
         GameLagCheck.IsChecked = _devices.GameLowLag;
@@ -796,6 +797,12 @@ public partial class MainWindow : Window
     {
         if (_syncing) return;
         _devices.GameLowLag = GameLagCheck.IsChecked.GetValueOrDefault();
+    }
+
+    private void ChangePopup_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        _devices.ChangePopup = ChangePopupCheck.IsChecked.GetValueOrDefault();
     }
 
     private void ChargeNotify_Changed(object sender, RoutedEventArgs e)

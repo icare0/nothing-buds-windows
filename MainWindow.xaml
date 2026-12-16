@@ -436,6 +436,14 @@
                             <Border Style="{StaticResource RowDivider}"/>
                             <CheckBox x:Name="ChargeNotifyCheck" Content="Notify when fully charged"
                                       Checked="ChargeNotify_Changed" Unchecked="ChargeNotify_Changed"/>
+                            <Border Style="{StaticResource RowDivider}"/>
+                            <CheckBox x:Name="ChangePopupCheck"
+                                      Checked="ChangePopup_Changed" Unchecked="ChangePopup_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="Pop-up when the mode changes"/>
+                                    <TextBlock Text="After a tap on the buds, a profile, a call or a game" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </CheckBox>
                             <Button x:Name="ReleaseButton" Content="Hand over to phone now" Click="Release_Click"
                                     HorizontalAlignment="Stretch" Margin="0,12,0,0"
                                     Style="{StaticResource SecondaryButton}"/>

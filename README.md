@@ -46,6 +46,8 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 - Profils par appli : réduction de bruit, EQ et latence changent quand une appli passe au premier plan, puis reviennent.
 - Titre en cours (Spotify, navigateur…) avec précédent / lecture / suivant.
 - Radar pour retrouver un écouteur perdu, grâce à son signal Bluetooth.
+- Petite pop-up en points quand le mode change hors de la fenêtre (tap sur les écouteurs, profil, appel, jeu).
+- Les écouteurs Nothing/CMF connectés à Windows s'ajoutent tout seuls, sans « Add device ».
 
 Chaque automatisme a son interrupteur dans les réglages.
 
