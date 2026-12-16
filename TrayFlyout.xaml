@@ -23,7 +23,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                         <Ellipse x:Name="StateDot" Width="6" Height="6" Fill="#F2F2F2" Margin="0,0,7,0"
                                  VerticalAlignment="Center"/>
-                        <TextBlock x:Name="StateText" Text="—" Style="{StaticResource Caption}"/>
+                        <TextBlock x:Name="StateText" Text="-" Style="{StaticResource Caption}"/>
                     </StackPanel>
                 </StackPanel>
                 <!-- Opens the full window (replaces the old button at the bottom) -->
@@ -39,7 +39,7 @@
                     <TextBlock x:Name="LabelL" Text="LEFT" FontFamily="{StaticResource NDot}" FontSize="11"
                                Foreground="{StaticResource MutedBrush}"/>
                     <TextBlock Margin="0,3,0,0">
-                        <Run x:Name="ValL" Text="—" FontFamily="{StaticResource NDot}" FontSize="32"/><Run
+                        <Run x:Name="ValL" Text="-" FontFamily="{StaticResource NDot}" FontSize="32"/><Run
                              x:Name="UnitL" Text="" FontFamily="{StaticResource NDot}" FontSize="13"
                              Foreground="{StaticResource MutedBrush}"/>
                     </TextBlock>
@@ -48,7 +48,7 @@
                     <TextBlock Text="RIGHT" FontFamily="{StaticResource NDot}" FontSize="11"
                                Foreground="{StaticResource MutedBrush}"/>
                     <TextBlock Margin="0,3,0,0">
-                        <Run x:Name="ValR" Text="—" FontFamily="{StaticResource NDot}" FontSize="32"/><Run
+                        <Run x:Name="ValR" Text="-" FontFamily="{StaticResource NDot}" FontSize="32"/><Run
                              x:Name="UnitR" Text="" FontFamily="{StaticResource NDot}" FontSize="13"
                              Foreground="{StaticResource MutedBrush}"/>
                     </TextBlock>
@@ -57,7 +57,7 @@
                     <TextBlock Text="CASE" FontFamily="{StaticResource NDot}" FontSize="11"
                                Foreground="{StaticResource MutedBrush}"/>
                     <TextBlock Margin="0,3,0,0">
-                        <Run x:Name="ValC" Text="—" FontFamily="{StaticResource NDot}" FontSize="32"
+                        <Run x:Name="ValC" Text="-" FontFamily="{StaticResource NDot}" FontSize="32"
                              Foreground="{StaticResource FaintBrush}"/><Run
                              x:Name="UnitC" Text="" FontFamily="{StaticResource NDot}" FontSize="13"
                              Foreground="{StaticResource MutedBrush}"/>

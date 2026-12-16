@@ -216,7 +216,7 @@ public partial class App : System.Windows.Application
         string small;
         if (d != null && (d.BatteryLeft.HasValue || d.BatteryRight.HasValue))
         {
-            static string P(int? v) => v.HasValue ? $"{v}%" : "—";
+            static string P(int? v) => v.HasValue ? $"{v}%" : "-";
             small = (Loc.French ? $"G {P(d.BatteryLeft)}   D {P(d.BatteryRight)}" : $"L {P(d.BatteryLeft)}   R {P(d.BatteryRight)}")
                     + (d.BatteryCase.HasValue ? $"   {Loc.T("Case")} {d.BatteryCase}%" : "");
         }

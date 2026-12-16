@@ -1,7 +1,7 @@
 // Raw RFCOMM client over Winsock AF_BTH via P/Invoke (no NuGet needed).
 // Live-verified against CMF Buds Pro 2: MAC 2C:BE:EE:70:3F:A7, channel 15.
 // (.NET Socket.Connect rejects AF_BTH SocketAddress with WSAEINVAL, so we
-//  call ws2_32 directly — same calls CPython's socket module makes.)
+//  call ws2_32 directly - same calls CPython's socket module makes.)
 
 using System.Runtime.InteropServices;
 using System.IO;

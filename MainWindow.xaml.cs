@@ -148,21 +148,21 @@ public partial class MainWindow : Window
             {
                 DeviceNameText.Text = Services.Loc.T("My devices");
                 StatusText.Text = Services.Loc.T(_devices.State);
-                FirmwareText.Text = Services.Loc.T("Firmware: —");
+                FirmwareText.Text = Services.Loc.T("Firmware: -");
                 SourcesText.Visibility = Visibility.Collapsed;
-                BattLRun.Text = BattRRun.Text = "—";
+                BattLRun.Text = BattRRun.Text = "-";
                 BattLUnit.Text = BattRUnit.Text = "";
                 BattBarL.Value = BattBarR.Value = 0;
                 BattCaseText.Text = "";
                 RemainingText.Text = "";
-                AncSub.Text = "—";
-                BassSub.Text = "—";
+                AncSub.Text = "-";
+                BassSub.Text = "-";
                 return;
             }
             var p = d.Profile;
             DeviceNameText.Text = p.MarketingName;
-            StatusText.Text = Services.Loc.T(live ? "Connected" : "Disconnected — retrying…");
-            FirmwareText.Text = Services.Loc.T(string.IsNullOrEmpty(d.Firmware) ? "Firmware: —" : $"Firmware: {d.Firmware}")
+            StatusText.Text = Services.Loc.T(live ? "Connected" : "Disconnected, retrying…");
+            FirmwareText.Text = Services.Loc.T(string.IsNullOrEmpty(d.Firmware) ? "Firmware: -" : $"Firmware: {d.Firmware}")
                 + (string.IsNullOrEmpty(d.SerialNumber) ? "" : $"  ·  S/N {d.SerialNumber}");
             string sources = DescribeSources(d.Sources);
             SourcesText.Text = sources;
@@ -555,7 +555,7 @@ public partial class MainWindow : Window
     }
 
     // Big dot-matrix number + small unit ("%", "% +" while charging).
-    private static string Batt(int? v) => v.HasValue ? v.Value.ToString() : "—";
+    private static string Batt(int? v) => v.HasValue ? v.Value.ToString() : "-";
     private static string BattUnit(int? v, bool chg) => !v.HasValue ? "" : chg ? "% +" : "%";
 
     private static string AncSubtitle(AncMode m) => m switch
@@ -986,7 +986,7 @@ public partial class MainWindow : Window
         ScanStatus.Text = $"Connecting to {pick.Name}…";
         var dev = await _devices.AddAndConnectAsync(pick);
         ScanStatus.Text = dev != null
-            ? (Services.Loc.French ? $"{pick.Name} ajouté — connexion auto au prochain lancement." : $"Added {pick.Name} — will auto-connect next launch.")
+            ? (Services.Loc.French ? $"{pick.Name} ajouté, connexion auto au prochain lancement." : $"Added {pick.Name}, will auto-connect next launch.")
             : Services.Loc.T("Connect failed.");
         ScanResults.Visibility = Visibility.Collapsed;
     }

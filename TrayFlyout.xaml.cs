@@ -212,7 +212,7 @@ public partial class TrayFlyout : Window
 
     private static void Set(System.Windows.Documents.Run val, System.Windows.Documents.Run unit, int? v, bool charging)
     {
-        val.Text = v?.ToString() ?? "—";
+        val.Text = v?.ToString() ?? "-";
         unit.Text = !v.HasValue ? "" : charging ? "% +" : "%";
     }
 

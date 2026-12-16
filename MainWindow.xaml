@@ -85,7 +85,7 @@
                                         <TextBlock Text="LEFT" FontFamily="{StaticResource NDot}" FontSize="11"
                                                    Foreground="{StaticResource MutedBrush}"/>
                                         <TextBlock Margin="0,4,0,8">
-                                            <Run x:Name="BattLRun" Text="—" FontFamily="{StaticResource NDot}" FontSize="36"/><Run
+                                            <Run x:Name="BattLRun" Text="-" FontFamily="{StaticResource NDot}" FontSize="36"/><Run
                                                  x:Name="BattLUnit" Text="%" FontFamily="{StaticResource NDot}" FontSize="16"
                                                  Foreground="{StaticResource MutedBrush}"/>
                                         </TextBlock>
@@ -95,7 +95,7 @@
                                         <TextBlock Text="RIGHT" FontFamily="{StaticResource NDot}" FontSize="11"
                                                    Foreground="{StaticResource MutedBrush}"/>
                                         <TextBlock Margin="0,4,0,8">
-                                            <Run x:Name="BattRRun" Text="—" FontFamily="{StaticResource NDot}" FontSize="36"/><Run
+                                            <Run x:Name="BattRRun" Text="-" FontFamily="{StaticResource NDot}" FontSize="36"/><Run
                                                  x:Name="BattRUnit" Text="%" FontFamily="{StaticResource NDot}" FontSize="16"
                                                  Foreground="{StaticResource MutedBrush}"/>
                                         </TextBlock>
@@ -174,7 +174,7 @@
                         <!-- Noise control -->
                         <GroupBox Header="NOISE CONTROL" x:Name="NoiseCard">
                             <StackPanel>
-                                <TextBlock x:Name="AncSub" Text="—" Style="{StaticResource Caption}" Margin="0,0,0,14" Visibility="Collapsed"/>
+                                <TextBlock x:Name="AncSub" Text="-" Style="{StaticResource Caption}" Margin="0,0,0,14" Visibility="Collapsed"/>
                                 <UniformGrid Columns="3" Margin="0,6,0,0">
                                     <RadioButton x:Name="AncNc" GroupName="ANCMODE" CommandParameter="NC"
                                                  Tag="&#x25C9;" Style="{StaticResource AncCircle}"
@@ -276,7 +276,7 @@
                     <!-- Ultra Bass -->
                     <GroupBox Header="ULTRA BASS" x:Name="BassCard">
                         <StackPanel>
-                            <TextBlock x:Name="BassSub" Text="—" Style="{StaticResource Caption}" Margin="0,0,0,14"/>
+                            <TextBlock x:Name="BassSub" Text="-" Style="{StaticResource Caption}" Margin="0,0,0,14"/>
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>

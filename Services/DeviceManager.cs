@@ -180,7 +180,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
         App.Current.Dispatcher.Invoke(() => ConnectedDevices.Clear());
         ActiveDevice = null;
         foreach (var d in devs) { d.ConnectionLost -= OnLinkLost; d.Dispose(); }
-        State = "Shared with your phone — open this window to take control back";
+        State = "Shared with your phone. Open this window to take control back";
         Changed?.Invoke();
     }
 
@@ -292,12 +292,12 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     private void UpdateState()
     {
         int live = ConnectedDevices.Count(d => d.Connected);
-        if (_remembered.Count == 0) State = "No remembered devices — use Add device";
+        if (_remembered.Count == 0) State = "No remembered devices. Use Add device";
         else if (live == ConnectedDevices.Count && live == _remembered.Count && live > 0)
             State = $"Connected ({live})";
-        else if (live > 0) State = $"Connected ({live}/{_remembered.Count}) — retrying…";
+        else if (live > 0) State = (Loc.French ? $"Connecté ({live}/{_remembered.Count}), nouvel essai…" : $"Connected ({live}/{_remembered.Count}), retrying…");
         else if (ConnectedDevices.Count > 0) State = "Reconnecting…";
-        else State = "No remembered devices reachable — retrying…";
+        else State = "No remembered devices reachable, retrying…";
     }
 
     // ----- persistence -----
@@ -385,7 +385,7 @@ public sealed class DeviceManager : INotifyPropertyChanged, IDisposable
     {
         StartWatchdog();
         Log.Info($"AutoConnect start, remembered={_remembered.Count}");
-        if (_remembered.Count == 0) { State = "No remembered devices — use Add device"; return; }
+        if (_remembered.Count == 0) { State = "No remembered devices. Use Add device"; return; }
         State = $"Connecting to {_remembered.Count} remembered device(s)…";
         var ordered = _remembered.OrderByDescending(d => d.LastConnected).ToList();
         var tasks = ordered.Select(r => TryConnectAsync(r, ct)).ToArray();

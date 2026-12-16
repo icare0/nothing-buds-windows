@@ -77,7 +77,7 @@ public static class Loc
         // home
         ["No device"] = "Aucun appareil", ["My devices"] = "Mes appareils", ["Connected"] = "Connecté",
         ["Disconnected"] = "Déconnecté", ["Not connected"] = "Non connecté",
-        ["Disconnected — retrying…"] = "Déconnecté — nouvel essai…",
+        ["Disconnected, retrying…"] = "Déconnecté, nouvel essai…",
         ["Case  ·  place a bud inside to read it"] = "Boîtier  ·  mets un écouteur dedans pour le lire",
         ["Shared with phone"] = "Partagé avec le téléphone",
         ["Previous"] = "Précédent", ["Next"] = "Suivant", ["Play / pause"] = "Lecture / pause",
@@ -134,9 +134,9 @@ public static class Loc
         ["Connect failed."] = "Échec de la connexion.",
         // device manager states
         ["Idle"] = "En attente", ["Reconnecting…"] = "Reconnexion…", ["Connecting…"] = "Connexion…", ["Syncing…"] = "Synchronisation…",
-        ["No remembered devices — use Add device"] = "Aucun appareil enregistré — utilise Ajouter",
-        ["No remembered devices reachable — retrying…"] = "Aucun appareil joignable — nouvel essai…",
-        ["Shared with your phone — open this window to take control back"] = "Partagé avec ton téléphone — ouvre cette fenêtre pour reprendre la main",
+        ["No remembered devices. Use Add device"] = "Aucun appareil enregistré. Utilise Ajouter",
+        ["No remembered devices reachable, retrying…"] = "Aucun appareil joignable, nouvel essai…",
+        ["Shared with your phone. Open this window to take control back"] = "Partagé avec ton téléphone. Ouvre cette fenêtre pour reprendre la main",
         // tray, notifications, pop-ups
         ["Open"] = "Ouvrir", ["Refresh"] = "Actualiser", ["Hand over to phone"] = "Rendre au téléphone",
         ["Take buds back"] = "Reprendre les écouteurs", ["Quit"] = "Quitter",
