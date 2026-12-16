@@ -354,6 +354,8 @@ public partial class App : System.Windows.Application
         if (oldHandle != IntPtr.Zero) DestroyIcon(oldHandle);
     }
 
+    private const double PreferredHeight = 940;
+
     public void ShowCentered()
     {
         if (_main == null) return;
@@ -367,8 +369,14 @@ public partial class App : System.Windows.Application
         var src = System.Windows.PresentationSource.FromVisual(_main);
         double scaleX = src?.CompositionTarget?.TransformToDevice.M11 ?? 1;
         double scaleY = src?.CompositionTarget?.TransformToDevice.M22 ?? 1;
-        _main.Left = area.Left / scaleX + (area.Width / scaleX - _main.Width) / 2;
-        _main.Top = area.Top / scaleY + (area.Height / scaleY - _main.Height) / 2;
+        // Never taller than the screen: on a small or high-scale display the title bar
+        // would sit above the top edge and the window couldn't be moved.
+        double areaW = area.Width / scaleX, areaH = area.Height / scaleY;
+        _main.Height = Math.Min(PreferredHeight, areaH - 16);
+        _main.Width = Math.Min(_main.Width, areaW - 16);
+        _main.Left = area.Left / scaleX + (areaW - _main.Width) / 2;
+        _main.Top = Math.Max(area.Top / scaleY, area.Top / scaleY + (areaH - _main.Height) / 2);
+        Log.Info($"ShowCentered: cursor={System.Windows.Forms.Cursor.Position} area={area} scale={scaleX:F2} -> {_main.Left:F0},{_main.Top:F0} {_main.Width:F0}x{_main.Height:F0}");
         _main.Topmost = true; _main.Topmost = false;
         _main.Focus();
     }

@@ -10,6 +10,8 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
   <img src="docs/window.png" width="360" alt="Fenêtre principale">
   &nbsp;
   <img src="docs/panel.png" width="330" alt="Mini-panneau">
+  &nbsp;
+  <img src="docs/auto.png" width="360" alt="Onglet Auto">
 </p>
 
 ## Ce qui change
