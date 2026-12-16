@@ -7,9 +7,9 @@
         PreviewKeyDown="Window_PreviewKey">
     <!-- Fixed header + tab bar; each tab is one page that fits without scrolling. -->
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Margin="16,14,16,6">
+        <StackPanel DockPanel.Dock="Top" Margin="16,10,16,4">
             <!-- Header: brand mark + round refresh -->
-            <Grid Margin="6,2,2,14">
+            <Grid Margin="6,0,2,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -61,25 +61,23 @@
                                 <TextBlock x:Name="SourcesText" Text="" Visibility="Collapsed" Style="{StaticResource Caption}"
                                            Margin="0,2,0,0"/>
 
-                                <Grid Margin="0,12,0,0" x:Name="BudPairGrid">
+                                <Grid Margin="0,8,0,0" x:Name="BudPairGrid">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition/><ColumnDefinition/>
                                     </Grid.ColumnDefinitions>
-                                    <Image x:Name="BudImgL" Grid.Column="0" Height="92" Stretch="Uniform"
+                                    <Image x:Name="BudImgL" Grid.Column="0" Height="80" Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality"
                                            Source="Assets/Buds/espeon_black_left.png"/>
-                                    <Image x:Name="BudImgR" Grid.Column="1" Height="92" Stretch="Uniform"
+                                    <Image x:Name="BudImgR" Grid.Column="1" Height="80" Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality"
                                            Source="Assets/Buds/espeon_black_right.png"/>
                                 </Grid>
-                                <Image x:Name="BudImgSingle" Height="92" Stretch="Uniform"
+                                <Image x:Name="BudImgSingle" Height="80" Stretch="Uniform"
                                        RenderOptions.BitmapScalingMode="HighQuality"
                                        Margin="0,12,0,0" Visibility="Collapsed"/>
-                                <StackPanel x:Name="ColorDots" Orientation="Horizontal" HorizontalAlignment="Center"
-                                            Margin="0,6,0,0"/>
 
                                 <!-- Battery: big dot-matrix numbers over dot meters -->
-                                <Grid Margin="0,14,0,0">
+                                <Grid Margin="0,10,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/>
                                     </Grid.ColumnDefinitions>
@@ -104,17 +102,75 @@
                                         <ProgressBar x:Name="BattBarR" Minimum="0" Maximum="100" Value="0"/>
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock x:Name="RemainingText" Text="" Style="{StaticResource Caption}"
-                                           Foreground="#D8D8DC" Margin="0,16,0,0"/>
-                                <TextBlock x:Name="BattCaseText" Text="" Style="{StaticResource Caption}"
-                                           Foreground="{StaticResource FaintBrush}" Margin="0,6,0,0"/>
+                                <!-- Time left on the left, case on the right: one line -->
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="RemainingText" Text="" Style="{StaticResource Caption}"
+                                               Foreground="#D8D8DC" Margin="0,0,12,0"/>
+                                    <TextBlock x:Name="BattCaseText" Grid.Column="1" Text="" Style="{StaticResource Caption}"
+                                               Foreground="{StaticResource FaintBrush}" Margin="0"
+                                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+
+                                <!-- Now playing (any app): a compact row, only while there is a track -->
+                                <StackPanel x:Name="NowRow" Visibility="Collapsed">
+                                    <Border Style="{StaticResource RowDivider}" Margin="0,12,0,12"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <!-- Album art (or a note glyph while there is none) -->
+                                        <Border x:Name="NowCover" Width="54" Height="54" CornerRadius="10"
+                                                Background="{StaticResource Card2Brush}" VerticalAlignment="Center" Margin="0,0,14,0">
+                                            <TextBlock x:Name="NowCoverGlyph" Text="&#xEC4F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                       FontSize="18" Foreground="{StaticResource MutedBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
+                                            <TextBlock x:Name="NowTitle" Text="" FontFamily="{StaticResource NType}"
+                                                       FontSize="16" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock x:Name="NowArtist" Text="" Style="{StaticResource Caption}"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            <Grid x:Name="NowTimeRow" Margin="0,7,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <ProgressBar x:Name="NowProgress" Style="{StaticResource TrackProgress}"
+                                                             Minimum="0" Maximum="1" Value="0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="NowTime" Grid.Column="1" Text="" Style="{StaticResource Caption}"
+                                                           FontSize="11" Foreground="{StaticResource FaintBrush}" Margin="10,0,0,0"
+                                                           VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource IconButton}" Click="NowPrev_Click" ToolTip="Previous"
+                                                    Width="36" Height="36" MinHeight="36" Margin="0,0,6,0">
+                                                <TextBlock Text="&#xE892;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"/>
+                                            </Button>
+                                            <Button Click="NowPlay_Click" ToolTip="Play / pause" Width="44" Height="44" MinHeight="44"
+                                                    Padding="0" Margin="0,0,6,0">
+                                                <TextBlock x:Name="NowPlayGlyph" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15"/>
+                                            </Button>
+                                            <Button Style="{StaticResource IconButton}" Click="NowNext_Click" ToolTip="Next"
+                                                    Width="36" Height="36" MinHeight="36" Margin="0">
+                                                <TextBlock Text="&#xE893;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <!-- Noise control -->
                         <GroupBox Header="NOISE CONTROL" x:Name="NoiseCard">
                             <StackPanel>
                                 <TextBlock x:Name="AncSub" Text="—" Style="{StaticResource Caption}" Margin="0,0,0,14" Visibility="Collapsed"/>
-                                <UniformGrid Columns="3" Margin="0,10,0,0">
+                                <UniformGrid Columns="3" Margin="0,6,0,0">
                                     <RadioButton x:Name="AncNc" GroupName="ANCMODE" CommandParameter="NC"
                                                  Tag="&#x25C9;" Style="{StaticResource AncCircle}"
                                                  Checked="AncMode_Checked">
@@ -131,7 +187,7 @@
                                         <TextBlock TextAlignment="Center">Off</TextBlock>
                                     </RadioButton>
                                 </UniformGrid>
-                                <Border Style="{StaticResource SegmentTrack}" Margin="0,14,0,0">
+                                <Border Style="{StaticResource SegmentTrack}" Margin="0,10,0,0">
                                     <UniformGrid Columns="4" x:Name="AncLevelRow">
                                         <RadioButton x:Name="LvlLow" Content="Low" GroupName="ANCLEVEL" Tag="3"
                                                      Style="{StaticResource AncLevel}" Checked="AncLevel_Checked"/>
@@ -146,35 +202,6 @@
                             </StackPanel>
                         </GroupBox>
                     </StackPanel>
-                    <!-- Now playing (any app) -->
-                    <GroupBox Header="NOW PLAYING">
-                        <Grid Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock x:Name="NowTitle" Text="Nothing playing" FontFamily="{StaticResource NType}"
-                                           FontSize="18" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="NowArtist" Text="Start music in any app" Style="{StaticResource Caption}"
-                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                <TextBlock x:Name="NowApp" Text="" Style="{StaticResource Caption}"
-                                           Foreground="{StaticResource FaintBrush}" Margin="0,2,0,0"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource IconButton}" Click="NowPrev_Click" ToolTip="Previous" Margin="0,0,6,0">
-                                    <TextBlock Text="&#xE892;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
-                                </Button>
-                                <Button Click="NowPlay_Click" ToolTip="Play / pause" Width="48" Height="48" MinHeight="48"
-                                        Padding="0" Margin="0,0,6,0">
-                                    <TextBlock x:Name="NowPlayGlyph" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"/>
-                                </Button>
-                                <Button Style="{StaticResource IconButton}" Click="NowNext_Click" ToolTip="Next" Margin="0">
-                                    <TextBlock Text="&#xE893;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"/>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-                    </GroupBox>
                 </StackPanel>
 
                 <!-- SOUND -->
@@ -412,6 +439,12 @@
                     <GroupBox Header="DEVICES">
                         <StackPanel Margin="0,8,0,0">
                             <ListBox x:Name="RememberedList" MaxHeight="120"/>
+                            <!-- Colour of the active buds (picks the pictures on Home) -->
+                            <DockPanel x:Name="ColorRow" Margin="0,8,0,4" Visibility="Collapsed">
+                                <StackPanel x:Name="ColorDots" Orientation="Horizontal" DockPanel.Dock="Right"
+                                            VerticalAlignment="Center"/>
+                                <TextBlock Text="Colour" VerticalAlignment="Center"/>
+                            </DockPanel>
                             <UniformGrid Columns="2" Margin="-4,8,-4,0">
                                 <Button x:Name="AddDeviceButton" Content="Add device" Click="AddDevice_Click"/>
                                 <Button x:Name="RemoveDeviceButton" Content="Forget" Click="RemoveDevice_Click"

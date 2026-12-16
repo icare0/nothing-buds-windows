@@ -211,6 +211,7 @@ public partial class MainWindow : Window
         bool single = p.SingleImage;
         BudPairGrid.Visibility = (p.ImagePrefix != null && !single) ? Visibility.Visible : Visibility.Collapsed;
         BudImgSingle.Visibility = (p.ImagePrefix != null && single) ? Visibility.Visible : Visibility.Collapsed;
+        ColorRow.Visibility = p.ImagePrefix == null ? Visibility.Collapsed : Visibility.Visible;
         if (p.ImagePrefix == null) { ColorDots.Children.Clear(); _dotsFor = ""; return; }
         if (!single)
         {
@@ -1003,7 +1004,7 @@ public partial class MainWindow : Window
     private void InitNowPlaying()
     {
         NowPlaying.Changed += () => Dispatcher.BeginInvoke(RefreshNowPlaying);
-        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         t.Tick += (_, _) => { if (IsVisible) RefreshNowPlaying(); };
         t.Start();
         IsVisibleChanged += (_, _) => { if (IsVisible) RefreshNowPlaying(); };
@@ -1012,10 +1013,46 @@ public partial class MainWindow : Window
     private async void RefreshNowPlaying()
     {
         var t = await NowPlaying.ReadAsync();
-        NowTitle.Text = t?.Title ?? "Nothing playing";
-        NowArtist.Text = t == null ? "Start music in any app" : t.Artist;
-        NowApp.Text = t == null ? "" : (t.Playing ? "Playing in " : "Paused in ") + t.App;
+        NowRow.Visibility = t == null ? Visibility.Collapsed : Visibility.Visible;
+        if (t == null) return;
+        NowTitle.Text = t.Title;
+        NowArtist.Text = string.IsNullOrEmpty(t.Artist) ? t.App : $"{t.Artist}  ·  {t.App}";
+        bool timed = t.Duration > TimeSpan.Zero;
+        NowTimeRow.Visibility = timed ? Visibility.Visible : Visibility.Collapsed;
+        if (timed)
+        {
+            // Snap to whole dots, like the battery meters.
+            double dots = Math.Max(1, Math.Floor(NowProgress.ActualWidth / 5));
+            NowProgress.Value = Math.Round(t.Position / t.Duration * dots) / dots;
+            NowTime.Text = $"{Clock(t.Position)} / {Clock(t.Duration)}";
+        }
+        var cover = await NowPlaying.CoverAsync();
+        if (!ReferenceEquals(cover, _coverShown))
+        {
+            _coverShown = cover;
+            NowCover.Background = cover == null ? (System.Windows.Media.Brush)FindResource("Card2Brush")
+                : new System.Windows.Media.ImageBrush(LoadImage(cover)) { Stretch = System.Windows.Media.Stretch.UniformToFill };
+            NowCoverGlyph.Visibility = cover == null ? Visibility.Visible : Visibility.Collapsed;
+        }
         NowPlayGlyph.Text = t?.Playing == true ? "\uE769" : "\uE768";
+    }
+
+    private byte[]? _coverShown;
+
+    private static string Clock(TimeSpan t) =>
+        t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
+
+    private static System.Windows.Media.Imaging.BitmapImage LoadImage(byte[] data)
+    {
+        var img = new System.Windows.Media.Imaging.BitmapImage();
+        using var ms = new System.IO.MemoryStream(data);
+        img.BeginInit();
+        img.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        img.DecodePixelWidth = 128;
+        img.StreamSource = ms;
+        img.EndInit();
+        img.Freeze();
+        return img;
     }
 
     private async void NowPrev_Click(object sender, RoutedEventArgs e) { await NowPlaying.PreviousAsync(); RefreshNowPlaying(); }

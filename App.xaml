@@ -545,6 +545,44 @@
             <Setter Property="Margin" Value="0,4"/>
         </Style>
 
+        <!-- Track progress: a finer row of dots -->
+        <DrawingBrush x:Key="SmallDotsOnBrush" TileMode="Tile" Viewport="0,0,5,5" ViewportUnits="Absolute"
+                      Viewbox="0,0,5,5" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H5 V5 H0 Z"/>
+                    <GeometryDrawing Brush="#F2F2F2">
+                        <GeometryDrawing.Geometry><EllipseGeometry Center="2,2.5" RadiusX="1.5" RadiusY="1.5"/></GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+        <DrawingBrush x:Key="SmallDotsOffBrush" TileMode="Tile" Viewport="0,0,5,5" ViewportUnits="Absolute"
+                      Viewbox="0,0,5,5" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H5 V5 H0 Z"/>
+                    <GeometryDrawing Brush="#3A3A3F">
+                        <GeometryDrawing.Geometry><EllipseGeometry Center="2,2.5" RadiusX="1.5" RadiusY="1.5"/></GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+        <Style x:Key="TrackProgress" TargetType="ProgressBar">
+            <Setter Property="Height" Value="5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Rectangle x:Name="PART_Track" Fill="{StaticResource SmallDotsOffBrush}"/>
+                            <Rectangle x:Name="PART_Indicator" Fill="{StaticResource SmallDotsOnBrush}"
+                                       HorizontalAlignment="Left"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Battery meter: a row of dots, lit up to the level (Nothing dot-matrix) -->
         <Style TargetType="ProgressBar">
             <Setter Property="Height" Value="9"/>

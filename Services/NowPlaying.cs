@@ -1,11 +1,13 @@
 // What any app is playing (Spotify, browser, …) via Windows' media session API,
 // with previous / play-pause / next. Idea from Deepanshu0211/nothing-buds-windows (MIT).
 
+using System.IO;
 using Windows.Media.Control;
 
 namespace NothingBuds.Services;
 
-public sealed record TrackInfo(string Title, string Artist, string App, bool Playing);
+public sealed record TrackInfo(string Title, string Artist, string App, bool Playing,
+    TimeSpan Position = default, TimeSpan Duration = default);
 
 public static class NowPlaying
 {
@@ -37,9 +39,43 @@ public static class NowPlaying
             bool playing = s.GetPlaybackInfo().PlaybackStatus ==
                 GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             string app = AppName(s.SourceAppUserModelId);
+            // The position is as of LastUpdatedTime: move it on by the time since, while playing.
+            var tl = s.GetTimelineProperties();
+            var dur = tl.EndTime - tl.StartTime;
+            var pos = tl.Position - tl.StartTime;
+            if (playing && tl.LastUpdatedTime > DateTimeOffset.MinValue) pos += DateTimeOffset.Now - tl.LastUpdatedTime;
+            if (pos < TimeSpan.Zero) pos = TimeSpan.Zero;
+            if (dur > TimeSpan.Zero && pos > dur) pos = dur;
             return new TrackInfo(
                 string.IsNullOrWhiteSpace(props.Title) ? "Unknown track" : props.Title,
-                props.Artist ?? "", app, playing);
+                props.Artist ?? "", app, playing, pos, dur);
+        }
+        catch { return null; }
+    }
+
+    private static string _coverKey = "";
+    private static byte[]? _cover;
+
+    /// <summary>The album art of the current track (PNG/JPEG bytes), cached per track; null if none.</summary>
+    public static async Task<byte[]?> CoverAsync()
+    {
+        try
+        {
+            var s = Session();
+            if (s == null) return null;
+            var props = await s.TryGetMediaPropertiesAsync();
+            string key = $"{s.SourceAppUserModelId}|{props.Title}|{props.Artist}|{props.AlbumTitle}";
+            if (key == _coverKey) return _cover;
+            // Apps often send the picture a moment after the title: only cache once we have it.
+            if (props.Thumbnail == null) return null;
+            using var ras = await props.Thumbnail.OpenReadAsync();
+            using var st = ras.AsStreamForRead();
+            using var ms = new MemoryStream();
+            await st.CopyToAsync(ms);
+            if (ms.Length == 0) return null;
+            _cover = ms.ToArray();
+            _coverKey = key;
+            return _cover;
         }
         catch { return null; }
     }

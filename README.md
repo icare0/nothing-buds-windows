@@ -45,7 +45,7 @@ Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de
 **Repris du fork de [Deepanshu0211](https://github.com/Deepanshu0211/nothing-buds-windows)** (merci aussi 🙏)
 - Le son de Windows bascule sur les écouteurs dès qu'ils se connectent.
 - Profils par appli : réduction de bruit, EQ et latence changent quand une appli passe au premier plan, puis reviennent.
-- Titre en cours (Spotify, navigateur…) avec précédent / lecture / suivant.
+- Titre en cours (Spotify, navigateur…) dans la carte de l'accueil : pochette, progression en points, précédent / lecture / suivant.
 - Radar pour retrouver un écouteur perdu, grâce à son signal Bluetooth.
 - Petite pop-up en points quand le mode change hors de la fenêtre (tap sur les écouteurs, profil, appel, jeu).
 - Double connexion : voir le PC et le téléphone connectés aux écouteurs, en déconnecter un, activer ou couper le multipoint.
