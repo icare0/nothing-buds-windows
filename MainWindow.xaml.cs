@@ -1042,7 +1042,7 @@ public partial class MainWindow : Window
     private static string Clock(TimeSpan t) =>
         t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
-    private static System.Windows.Media.Imaging.BitmapImage LoadImage(byte[] data)
+    internal static System.Windows.Media.Imaging.BitmapImage LoadImage(byte[] data)
     {
         var img = new System.Windows.Media.Imaging.BitmapImage();
         using var ms = new System.IO.MemoryStream(data);

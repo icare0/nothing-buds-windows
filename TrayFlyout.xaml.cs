@@ -103,6 +103,7 @@ public partial class TrayFlyout : Window
     }
 
     private bool _nowBusy;
+    private byte[]? _coverShown;
     private async void RefreshNowPlaying()
     {
         if (_nowBusy) return;
@@ -115,6 +116,15 @@ public partial class TrayFlyout : Window
             NowTitle.Text = t.Title;
             NowSub.Text = string.IsNullOrEmpty(t.Artist) ? t.App : $"{t.Artist}  ·  {t.App}";
             NowGlyph.Text = t.Playing ? "\uE769" : "\uE768";
+            var cover = await NowPlaying.CoverAsync();
+            if (!ReferenceEquals(cover, _coverShown))
+            {
+                _coverShown = cover;
+                NowCover.Background = cover == null
+                    ? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("CardBrush")
+                    : new System.Windows.Media.ImageBrush(MainWindow.LoadImage(cover)) { Stretch = System.Windows.Media.Stretch.UniformToFill };
+                NowCoverGlyph.Visibility = cover == null ? Visibility.Visible : Visibility.Collapsed;
+            }
         }
         finally { _nowBusy = false; }
     }
