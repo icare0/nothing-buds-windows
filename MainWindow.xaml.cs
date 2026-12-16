@@ -109,7 +109,7 @@ public partial class MainWindow : Window
     private Dictionary<string, string>? _btNames;
     private HashSet<string>? _localMacs;
 
-    /// <summary>"Also connected: Pixel 11 Pro" from the sources the buds announced this session.</summary>
+    /// <summary>"Also connected: My Phone" from the sources the buds announced this session.</summary>
     private string DescribeSources(IReadOnlyList<string> macs)
     {
         if (macs.Count == 0) return "";
