@@ -7,11 +7,11 @@ I changed the app because the original version didn't work with my earbuds (CMF 
 Thanks to the original repo ❤️: all the work on the Nothing protocol comes from there. The original README is in [README.upstream.md](README.upstream.md).
 
 <p align="center">
-  <img src="docs/window.png" width="360" alt="Main window">
+  <img src="docs/window-en.png" width="360" alt="Main window">
   &nbsp;
-  <img src="docs/panel.png" width="330" alt="Quick panel">
+  <img src="docs/panel-en.png" width="330" alt="Quick panel">
   &nbsp;
-  <img src="docs/auto.png" width="360" alt="Auto tab">
+  <img src="docs/auto-en.png" width="360" alt="Auto tab">
 </p>
 
 ## What's different
