@@ -86,7 +86,8 @@ public static class Loc
         ["Click to jump"] = "Clique pour aller à ce moment", ["Refresh (F5)"] = "Actualiser (F5)",
         ["Open NothingBuds"] = "Ouvrir NothingBuds", ["Unknown track"] = "Titre inconnu",
         // sound
-        ["Low lag mode"] = "Mode faible latence", ["In-ear detection"] = "Détection du port",
+        ["Low lag mode"] = "Mode faible latence", ["In-ear detection"] = "Détection dans l'oreille",
+        ["Pauses the music when you take an earbud out"] = "Met la musique en pause quand tu retires un écouteur",
         ["Personalized ANC"] = "ANC personnalisée",
         ["Dirac OPTEO"] = "Dirac OPTEO", ["Rock"] = "Rock", ["Vocals"] = "Voix", ["Pop"] = "Pop",
         ["Electronic"] = "Électro", ["Classical"] = "Classique", ["Custom"] = "Perso",

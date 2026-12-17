@@ -309,8 +309,12 @@
                             <CheckBox x:Name="LatencyCheck" Content="Low lag mode"
                                       Checked="Latency_Changed" Unchecked="Latency_Changed"/>
                             <Border Style="{StaticResource RowDivider}"/>
-                            <CheckBox x:Name="InEarCheck" Content="In-ear detection"
-                                      Checked="InEar_Changed" Unchecked="InEar_Changed"/>
+                            <CheckBox x:Name="InEarCheck" Checked="InEar_Changed" Unchecked="InEar_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="In-ear detection"/>
+                                    <TextBlock Text="Pauses the music when you take an earbud out" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </CheckBox>
                             <CheckBox x:Name="PersonalAncCheck" Content="Personalized ANC"
                                       Checked="PersonalAnc_Changed" Unchecked="PersonalAnc_Changed"
                                       Visibility="Collapsed"/>
