@@ -443,28 +443,17 @@
                     <!-- Devices -->
                     <GroupBox Header="DEVICES">
                         <StackPanel Margin="0,8,0,0">
-                            <ListBox x:Name="RememberedList" MaxHeight="120"/>
+                            <!-- Click a name to rename it in place: Enter or a click elsewhere saves, Escape cancels -->
+                            <ListBox x:Name="RememberedList" MaxHeight="120" ToolTip="Click a name to rename it"
+                                     PreviewMouseLeftButtonUp="RememberedList_Click"/>
                             <!-- Colour of the active buds (picks the pictures on Home) -->
                             <DockPanel x:Name="ColorRow" Margin="0,8,0,4" Visibility="Collapsed">
                                 <StackPanel x:Name="ColorDots" Orientation="Horizontal" DockPanel.Dock="Right"
                                             VerticalAlignment="Center"/>
                                 <TextBlock Text="Colour" VerticalAlignment="Center"/>
                             </DockPanel>
-                            <!-- Rename: shown by the Rename button, Enter saves, Escape cancels -->
-                            <Grid x:Name="RenameRow" Margin="0,8,0,0" Visibility="Collapsed">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="RenameBox" Style="{StaticResource TextInput}" MaxLength="32"
-                                         KeyDown="RenameBox_KeyDown"/>
-                                <Button Grid.Column="1" Content="OK" Click="RenameSave_Click" Margin="8,0,0,0"
-                                        Padding="22,0" Style="{StaticResource SecondaryButton}"/>
-                            </Grid>
-                            <UniformGrid Columns="3" Margin="-4,8,-4,0">
+                            <UniformGrid Columns="2" Margin="-4,8,-4,0">
                                 <Button x:Name="AddDeviceButton" Content="Add device" Click="AddDevice_Click"/>
-                                <Button Content="Rename" Click="RenameDevice_Click"
-                                        Style="{StaticResource SecondaryButton}"/>
                                 <Button x:Name="RemoveDeviceButton" Content="Forget" Click="RemoveDevice_Click"
                                         Style="{StaticResource SecondaryButton}"/>
                             </UniformGrid>

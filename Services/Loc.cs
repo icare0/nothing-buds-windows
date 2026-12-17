@@ -115,7 +115,7 @@ public static class Loc
         ["Remove"] = "Supprimer", ["Don't change"] = "Ne pas changer",
         ["Low lag"] = "Faible latence", ["Normal lag"] = "Latence normale",
         // settings
-        ["Add device"] = "Ajouter", ["Rename"] = "Renommer", ["Forget"] = "Oublier", ["Colour"] = "Couleur",
+        ["Add device"] = "Ajouter", ["Click a name to rename it"] = "Clique sur un nom pour le renommer", ["Forget"] = "Oublier", ["Colour"] = "Couleur",
         ["Two devices at once"] = "Deux appareils à la fois",
         ["This PC and your phone, the buds follow what plays"] = "Ce PC et ton téléphone, les écouteurs suivent ce qui joue",
         ["Off: the buds stay with one device at a time."] = "Désactivé : les écouteurs restent sur un seul appareil.",

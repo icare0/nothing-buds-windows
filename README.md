@@ -40,7 +40,7 @@ Thanks to the original repo ❤️: all the work on the Nothing protocol comes f
 - Dot pop-up when the earbuds connect (with left / right / case battery), and a red one when the battery is low. Windows notification when charging is complete.
 - The app tells you when a new version is out on GitHub (Download button in Settings).
 - Estimated time left.
-- Rename your earbuds in Settings › Devices (the name shows everywhere in the app).
+- Rename your earbuds by clicking their name in Settings › Devices (the name shows everywhere in the app).
 - Earbuds volume as dots in the quick panel (click, drag or scroll).
 - Click the music progress bar to jump forward or back (when the app playing allows it).
 - During calls (any app using the microphone): Vocals EQ and Transparency, then back to your previous settings.

@@ -24,6 +24,9 @@ public partial class MainWindow : Window
         _devices = devices;
         InitializeComponent();
         Services.Loc.Apply(this);
+        // A click anywhere outside the name being edited saves it, like renaming a file.
+        PreviewMouseDown += (_, _) => { if (_renameBox != null && !_renameBox.IsMouseOver) FinishRename(true); };
+        Deactivated += (_, _) => { if (_renameBox != null) FinishRename(true); };
         SourceInitialized += (_, _) =>
         {
             // Dark title bar to match the app + Windows dark theme
@@ -98,9 +101,7 @@ public partial class MainWindow : Window
         }
         finally { _syncing = false; }
 
-        RememberedList.ItemsSource = null;
-        RememberedList.ItemsSource =
-            _devices.Remembered.Select(r => $"{r.Shown}  ({r.Mac})").ToList();
+        FillRemembered();
 
         var active = _devices.ActiveDevice;
         if (_bound != active)
@@ -993,30 +994,54 @@ public partial class MainWindow : Window
         ScanResults.Visibility = Visibility.Collapsed;
     }
 
-    // ----- rename -----
+    // ----- remembered devices, renamed in place -----
     private RememberedDevice? _renaming;
+    private System.Windows.Controls.TextBox? _renameBox;
 
-    private RememberedDevice? SelectedOrActive()
+    /// <summary>One row per device: its name (editable in place), then its address.</summary>
+    private void FillRemembered()
     {
-        var all = _devices.Remembered.ToList();
-        int i = RememberedList.SelectedIndex;
-        if (i >= 0 && i < all.Count) return all[i];
-        var mac = _devices.ActiveDevice?.Mac;
-        return all.FirstOrDefault(r => r.Mac == mac) ?? (all.Count == 1 ? all[0] : null);
+        if (_renameBox != null) return; // don't rebuild the row being edited
+        int sel = RememberedList.SelectedIndex;
+        RememberedList.Items.Clear();
+        foreach (var r in _devices.Remembered)
+        {
+            var row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Tag = r.Mac };
+            row.Children.Add(new System.Windows.Controls.TextBlock { Text = r.Shown });
+            var box = new System.Windows.Controls.TextBox { Style = (System.Windows.Style)FindResource("InlineEdit"), MaxLength = 32, MinWidth = 24, Visibility = Visibility.Collapsed };
+            box.KeyDown += RenameBox_KeyDown;
+            box.LostKeyboardFocus += (_, _) => FinishRename(true);
+            row.Children.Add(box);
+            row.Children.Add(new System.Windows.Controls.TextBlock { Text = $"  ({r.Mac})" });
+            // Normal weight even when selected: the row must look the same while you rename it.
+            var li = new System.Windows.Controls.ListBoxItem { Content = row, FontWeight = FontWeights.Normal };
+            System.Windows.Automation.AutomationProperties.SetName(li, $"{r.Shown}  ({r.Mac})");
+            RememberedList.Items.Add(li);
+        }
+        if (sel >= 0 && sel < RememberedList.Items.Count) RememberedList.SelectedIndex = sel;
     }
 
-    private void RenameDevice_Click(object sender, RoutedEventArgs e)
+    /// <summary>Click on a name: it turns editable right where it is, cursor at the end.</summary>
+    private void RememberedList_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        _renaming = SelectedOrActive();
+        if (System.Windows.Controls.ItemsControl.ContainerFromElement(RememberedList, e.OriginalSource as DependencyObject)
+            is not System.Windows.Controls.ListBoxItem { Content: System.Windows.Controls.StackPanel row } || row.Tag is not string mac) return;
+        if (_renameBox != null) return; // already editing
+        _renaming = _devices.Remembered.FirstOrDefault(r => r.Mac == mac);
         if (_renaming == null) return;
-        var live = _devices.ConnectedDevices.FirstOrDefault(d => d.Mac == _renaming.Mac);
-        RenameBox.Text = string.IsNullOrWhiteSpace(_renaming.Alias) ? (live?.DisplayName ?? _renaming.Name) : _renaming.Alias;
-        RenameRow.Visibility = Visibility.Visible;
-        RenameBox.Focus();
-        RenameBox.SelectAll();
+        var label = (System.Windows.Controls.TextBlock)row.Children[0];
+        var box = (System.Windows.Controls.TextBox)row.Children[1];
+        box.Text = label.Text;
+        // Same look as the name it replaces, so only the cursor shows up.
+        box.FontFamily = label.FontFamily; box.FontSize = label.FontSize;
+        box.FontWeight = label.FontWeight; box.FontStretch = label.FontStretch;
+        System.Windows.Media.TextOptions.SetTextFormattingMode(box, System.Windows.Media.TextOptions.GetTextFormattingMode(label));
+        label.Visibility = Visibility.Collapsed;
+        box.Visibility = Visibility.Visible;
+        _renameBox = box;
+        Dispatcher.BeginInvoke(() => { box.Focus(); box.CaretIndex = box.Text.Length; },
+            System.Windows.Threading.DispatcherPriority.Input);
     }
-
-    private void RenameSave_Click(object sender, RoutedEventArgs e) => FinishRename(true);
 
     private void RenameBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -1026,16 +1051,19 @@ public partial class MainWindow : Window
 
     private void FinishRename(bool save)
     {
-        if (save && _renaming != null)
+        var box = _renameBox; var dev = _renaming;
+        _renameBox = null; _renaming = null;
+        if (box == null || dev == null) return;
+        if (box.Parent is System.Windows.Controls.StackPanel row) { row.Children[0].Visibility = Visibility.Visible; box.Visibility = Visibility.Collapsed; }
+        if (save)
         {
             // Typing the model name back (or nothing) returns to the default.
-            var live = _devices.ConnectedDevices.FirstOrDefault(d => d.Mac == _renaming.Mac);
-            string text = RenameBox.Text.Trim();
-            if (text == (live?.Profile.MarketingName ?? "") || text == _renaming.Name) text = "";
-            _devices.Rename(_renaming.Mac, text);
+            var live = _devices.ConnectedDevices.FirstOrDefault(d => d.Mac == dev.Mac);
+            string text = box.Text.Trim();
+            if (text == (live?.Profile.MarketingName ?? "") || text == dev.Name) text = "";
+            if (text != dev.Alias) _devices.Rename(dev.Mac, text);
         }
-        _renaming = null;
-        RenameRow.Visibility = Visibility.Collapsed;
+        FillRemembered();
     }
 
     private void RemoveDevice_Click(object sender, RoutedEventArgs e)

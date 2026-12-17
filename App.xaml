@@ -130,6 +130,25 @@
         </Style>
 
         <!-- Secondary: raised graphite pill, white text -->
+        <!-- Bare text field for editing a label in place: no box, same font and spot as the text -->
+        <Style x:Key="InlineEdit" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#F2F2F2"/>
+            <Setter Property="CaretBrush" Value="#F2F2F2"/>
+            <Setter Property="SelectionBrush" Value="#888888"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="-2,0,-2,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <ScrollViewer x:Name="PART_ContentHost" Background="Transparent"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Text field in the cards' style -->
         <Style x:Key="TextInput" TargetType="TextBox">
             <Setter Property="Background" Value="{StaticResource Card2Brush}"/>
