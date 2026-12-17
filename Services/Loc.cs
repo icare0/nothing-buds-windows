@@ -11,8 +11,10 @@ namespace NothingBuds.Services;
 
 public static class Loc
 {
+    // NOTHINGBUDS_LANG=en or fr overrides Windows' language (handy for screenshots).
     public static readonly bool French =
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("fr", StringComparison.OrdinalIgnoreCase);
+        (Environment.GetEnvironmentVariable("NOTHINGBUDS_LANG") ?? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)
+            .StartsWith("fr", StringComparison.OrdinalIgnoreCase);
 
     public static string T(string en)
     {

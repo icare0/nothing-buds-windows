@@ -1,73 +1,74 @@
-# NothingBuds for Windows petit fork
+# NothingBuds for Windows, a small fork
 
-Fork de [romangobb/nothing-buds-windows](https://github.com/romangobb/nothing-buds-windows).
+Fork of [romangobb/nothing-buds-windows](https://github.com/romangobb/nothing-buds-windows).
 
-J'ai modifié l'appli parce qu'elle ne fonctionnait pas avec mes écouteurs (CMF Buds Pro 2) dans sa version d'origine. J'en ai aussi profité pour retoucher le design et ajouter quelques petites fonctionnalités.
+I changed the app because the original version didn't work with my earbuds (CMF Buds Pro 2). While I was at it, I reworked the design and added a few small features.
 
-Merci au repo de base ❤️ : tout le travail sur le protocole Nothing vient de là. Le README d'origine est dans [README.upstream.md](README.upstream.md).
+Thanks to the original repo ❤️: all the work on the Nothing protocol comes from there. The original README is in [README.upstream.md](README.upstream.md).
 
 <p align="center">
-  <img src="docs/window.png" width="360" alt="Fenêtre principale">
+  <img src="docs/window.png" width="360" alt="Main window">
   &nbsp;
-  <img src="docs/panel.png" width="330" alt="Mini-panneau">
+  <img src="docs/panel.png" width="330" alt="Quick panel">
   &nbsp;
-  <img src="docs/auto.png" width="360" alt="Onglet Auto">
+  <img src="docs/auto.png" width="360" alt="Auto tab">
 </p>
 
-## Ce qui change
+## What's different
 
-**Pour que ça marche**
-- L'appli trouve le bon canal Bluetooth automatiquement (via SDP). Le canal était codé en dur et ce n'était pas le bon sur mes écouteurs.
-- La connexion est fiable : délais maximum, plus de connexions fantômes qui bloquaient les écouteurs, plus de connexions en double.
-- Le scan ne teste que les appareils qui ressemblent à des écouteurs Nothing ou CMF, au lieu de tous les appareils appairés.
-- Une seule instance de l'appli tourne à la fois.
+**Making it work**
+- The app finds the right Bluetooth channel by itself (through SDP). The channel was hard-coded, and it was the wrong one on my earbuds.
+- The connection is reliable: time limits, no more ghost connections that locked the earbuds, no more duplicate connections.
+- When a connection fails, the app waits longer and longer before trying again, so it doesn't keep the earbuds busy (that could make the music drop, on the phone too).
+- The scan only tries devices that look like Nothing or CMF earbuds, instead of every paired device.
+- Only one copy of the app runs at a time.
 
-**Partage avec le téléphone**
-- Les écouteurs n'acceptent qu'une seule connexion de contrôle à la fois. L'appli la rend au téléphone 30 s après la fermeture de la fenêtre et la reprend quand tu la rouvres.
-- Bouton « Hand over to phone » pour la rendre tout de suite.
+**Sharing with your phone**
+- The earbuds accept only one control connection at a time. The app gives it back to the phone 30 s after you close the window, and takes it again when you reopen it.
+- A "Hand over to phone now" button gives it back right away.
 
 **Design**
-- Thème inspiré de Nothing OS : noir, cartes graphite, chiffres en points (dot-matrix).
-- Icône près de l'horloge avec le % de batterie dessiné en points.
-- Mini-panneau au clic sur l'icône : batterie, temps restant, modes de réduction de bruit et titre en cours.
-- Fenêtre en 5 onglets (Home, Sound, Find, Auto, Settings), Ctrl+1 à 5 pour passer de l'un à l'autre.
+- Theme inspired by Nothing OS: black, graphite cards, dot-matrix numbers.
+- Tray icon with the battery % drawn in dots.
+- Quick panel when you click the tray icon: battery, time left, noise control, volume and the track playing.
+- Window with 5 tabs (Home, Sound, Find, Auto, Settings), Ctrl+1 to 5 to switch between them.
+- In English, or in French when Windows is in French.
 
-**Petites fonctionnalités**
-- Batterie lue via Windows même quand c'est le téléphone qui a les écouteurs.
-- Modes de réduction de bruit depuis le menu de l'icône.
-- Pop-up en points quand les écouteurs se connectent (avec la batterie G / D / boîtier) et en rouge quand la batterie est faible. Notification Windows quand la charge est complète.
-- L'appli prévient quand une nouvelle version est disponible sur GitHub (bouton « Télécharger » dans Réglages).
-- Estimation du temps restant.
-- Interface en français si Windows est en français, en anglais sinon.
-- Renommer ses écouteurs dans Réglages › Appareils (le nom s'affiche partout dans l'appli).
-- Volume des écouteurs en points dans le mini-panneau (clic, glisser ou molette).
-- Clic sur la barre de progression de la musique pour avancer ou reculer (si l'appli qui joue l'accepte).
-- Pendant les appels (toutes les applis qui utilisent le micro) : EQ Vocals et Transparence, puis retour aux réglages d'avant.
-- Faible latence activée automatiquement pendant les jeux en plein écran.
-- Infos de l'appareil, autres appareils connectés aux écouteurs.
+**Small features**
+- Battery read through Windows, even while the phone has the earbuds.
+- Noise control modes from the tray icon menu.
+- Dot pop-up when the earbuds connect (with left / right / case battery), and a red one when the battery is low. Windows notification when charging is complete.
+- The app tells you when a new version is out on GitHub (Download button in Settings).
+- Estimated time left.
+- Rename your earbuds in Settings › Devices (the name shows everywhere in the app).
+- Earbuds volume as dots in the quick panel (click, drag or scroll).
+- Click the music progress bar to jump forward or back (when the app playing allows it).
+- During calls (any app using the microphone): Vocals EQ and Transparency, then back to your previous settings.
+- Low lag turned on automatically during fullscreen games.
+- Device info, other devices connected to the earbuds.
 
-**Repris du fork de [Deepanshu0211](https://github.com/Deepanshu0211/nothing-buds-windows)** (merci aussi 🙏)
-- Le son de Windows bascule sur les écouteurs dès qu'ils se connectent.
-- Profils par appli : réduction de bruit, EQ et latence changent quand une appli passe au premier plan, puis reviennent.
-- Titre en cours (Spotify, navigateur…) dans la carte de l'accueil : pochette, progression en points, précédent / lecture / suivant.
-- Radar pour retrouver un écouteur perdu, grâce à son signal Bluetooth.
-- Petite pop-up en points quand le mode change hors de la fenêtre (tap sur les écouteurs, profil, appel, jeu).
-- Double connexion : voir le PC et le téléphone connectés aux écouteurs, en déconnecter un, activer ou couper le multipoint.
-- Les écouteurs Nothing/CMF connectés à Windows s'ajoutent tout seuls, sans « Add device ».
+**Taken from [Deepanshu0211's fork](https://github.com/Deepanshu0211/nothing-buds-windows)** (thanks too 🙏)
+- Windows switches its sound to the earbuds as soon as they connect.
+- Per-app profiles: noise control, EQ and latency change when an app comes to the front, then go back.
+- Track playing (Spotify, browser…) in the Home card: cover, dot progress, previous / play / next.
+- Radar to find a lost earbud from its Bluetooth signal.
+- Small dot pop-up when the mode changes outside the window (tap on the earbuds, profile, call, game).
+- Dual connection: see the PC and the phone connected to the earbuds, disconnect one, turn multipoint on or off.
+- Nothing/CMF earbuds connected to Windows are added by themselves, no need for "Add device".
 
-Chaque automatisme a son interrupteur dans les réglages.
+Every automation has its own switch in the settings.
 
-## Installer
+## Install
 
-Windows 10 (2004) ou plus récent, avec le [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0).
+Windows 10 (2004) or newer, with the [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0).
 
-**Le plus simple** : télécharge le zip de la [dernière release](https://github.com/icare0/nothing-buds-windows/releases/latest), dézippe-le, puis lance dans ce dossier :
+**Easiest**: download the zip from the [latest release](https://github.com/icare0/nothing-buds-windows/releases/latest), unzip it, then run this in that folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1 -Autostart
 ```
 
-**Depuis le code** (il faut le SDK .NET) :
+**From source** (needs the .NET SDK):
 
 ```powershell
 git clone https://github.com/icare0/nothing-buds-windows
@@ -76,10 +77,10 @@ dotnet publish NothingBuds.csproj -c Release --no-self-contained -o publish
 powershell -ExecutionPolicy Bypass -File install.ps1 -Autostart
 ```
 
-Les écouteurs doivent déjà être appairés à Windows. Si l'appli ne les trouve pas, ferme Nothing X sur ton téléphone : il garde la connexion de contrôle.
+The earbuds must already be paired with Windows. If the app can't find them, close Nothing X on your phone: it keeps the control connection.
 
-Astuce : `NothingBuds.exe --panel` ouvre directement le mini-panneau, par exemple depuis un raccourci clavier PowerToys.
+Tip: `NothingBuds.exe --panel` opens the quick panel directly, for example from a PowerToys keyboard shortcut.
 
-## Licence
+## License
 
-MIT, comme le projet d'origine. Projet non officiel, sans lien avec Nothing Technology Limited.
+MIT, like the original project. Unofficial project, not affiliated with Nothing Technology Limited.
