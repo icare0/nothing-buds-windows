@@ -31,8 +31,12 @@ public sealed class GameWatcher : IDisposable
         _timer = new System.Threading.Timer(_ => Tick(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(4));
     }
 
+    /// <summary>When it returns false, the foreground window isn't checked (option off).</summary>
+    public Func<bool>? Wanted { get; set; }
+
     private void Tick()
     {
+        if (!_inGame && Wanted?.Invoke() == false) return;
         string? game = ForegroundGame();
         if (game != null && game == _candidate) _since ??= DateTime.UtcNow;
         else { _candidate = game; _since = game != null ? DateTime.UtcNow : null; }

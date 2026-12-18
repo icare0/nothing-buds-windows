@@ -58,6 +58,8 @@ public partial class App : System.Windows.Application
         _main = new MainWindow(Devices);
         _main.Hide();
         _flyout = new TrayFlyout(Devices, () => _windowsBattery, ShowCentered);
+        _main.IsVisibleChanged += (_, _) => ScheduleTrim();
+        _flyout.IsVisibleChanged += (_, _) => ScheduleTrim();
 
         SetupTray();
 
@@ -89,6 +91,9 @@ public partial class App : System.Windows.Application
 
         _calls.CallStateChanged += OnCallStateChanged;
         _games.GameStateChanged += OnGameStateChanged;
+        // Only watch the microphone and the games when an option uses them.
+        _calls.Wanted = () => (Devices.CallEq || Devices.CallTransparency) && Devices.Remembered.Count > 0;
+        _games.Wanted = () => Devices.GameLowLag && Devices.Remembered.Count > 0;
         _foreground.Changed += app => Dispatcher.BeginInvoke(() => OnForegroundChanged(app));
         _audioSwitch = new AudioAutoSwitch(Devices);
         _audioSwitch.Arrived += (mac, name) => Dispatcher.BeginInvoke(async () =>
@@ -539,6 +544,29 @@ public partial class App : System.Windows.Application
     }
 
     public void HideToTray() => _main?.Hide();
+
+    // Once nothing is on screen, give the memory used to draw the window back to Windows.
+    // It comes back by itself the next time the window opens, so nothing is lost.
+    private System.Windows.Threading.DispatcherTimer? _trimTimer;
+    private void ScheduleTrim()
+    {
+        _trimTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _trimTimer.Stop();
+        _trimTimer.Tick -= TrimTick;
+        _trimTimer.Tick += TrimTick;
+        if (_main?.IsVisible != true && _flyout?.IsVisible != true) _trimTimer.Start();
+    }
+    private void TrimTick(object? sender, EventArgs e)
+    {
+        _trimTimer?.Stop();
+        if (_main?.IsVisible == true || _flyout?.IsVisible == true) return;
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
+        GC.WaitForPendingFinalizers();
+        try { using var p = System.Diagnostics.Process.GetCurrentProcess(); SetProcessWorkingSetSize(p.Handle, -1, -1); } catch { }
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool SetProcessWorkingSetSize(IntPtr process, nint min, nint max);
 
     // 3x5 dot-matrix digits (Nothing style). Each row is 3 bits, left to right.
     private static readonly int[][] DotDigits =

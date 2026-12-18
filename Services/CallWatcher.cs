@@ -26,8 +26,12 @@ public sealed class CallWatcher : IDisposable
         _timer = new System.Threading.Timer(_ => Tick(), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
     }
 
+    /// <summary>When it returns false, the microphone isn't checked (no option needs it).</summary>
+    public Func<bool>? Wanted { get; set; }
+
     private void Tick()
     {
+        if (!_inCall && Wanted?.Invoke() == false) return;
         bool mic = IsMicInUse();
         if (mic) _micSince ??= DateTime.UtcNow; else _micSince = null;
         bool call = mic && DateTime.UtcNow - _micSince >= Debounce;
