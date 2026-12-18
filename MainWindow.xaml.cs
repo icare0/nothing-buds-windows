@@ -23,7 +23,7 @@ public partial class MainWindow : Window
     {
         _devices = devices;
         InitializeComponent();
-        Services.Loc.Apply(this);
+        Services.Loc.Apply(this); PaintRadar(null);
         // A click anywhere outside the name being edited saves it, like renaming a file.
         PreviewMouseDown += (_, _) => { if (_renameBox != null && !_renameBox.IsMouseOver) FinishRename(true); };
         Deactivated += (_, _) => { if (_renameBox != null) FinishRename(true); };
@@ -1195,7 +1195,7 @@ public partial class MainWindow : Window
     {
         var radar = ((App)System.Windows.Application.Current).Radar;
         if (!radar.Running) { _radarTimer?.Stop(); return; }
-        if (DateTime.UtcNow - radar.LastSeen > TimeSpan.FromSeconds(8))
+        if (DateTime.UtcNow - radar.LastSeen > TimeSpan.FromSeconds(15))
         {
             PaintRadar(null);
             RadarText.Text = Services.Loc.T(radar.LastSeen == DateTime.MinValue ? "SEARCHING…" : "LOST SIGNAL");
@@ -1204,14 +1204,28 @@ public partial class MainWindow : Window
 
     private void PaintRadar(double? dbm)
     {
+        if (RadarDots.Children.Count == 0)
+            for (int k = 0; k < BudsRadar.MaxBars; k++)
+                RadarDots.Children.Add(new System.Windows.Shapes.Ellipse
+                {
+                    Width = 12, Height = 12, Margin = new Thickness(0, 0, k < BudsRadar.MaxBars - 1 ? 6 : 0, 0),
+                    Fill = (System.Windows.Media.Brush)FindResource("TrackOffBrush"),
+                });
         int bars = BudsRadar.Bars(dbm);
         var on = (System.Windows.Media.Brush)FindResource("RedBrush");
         var white = System.Windows.Media.Brushes.WhiteSmoke;
         var off = (System.Windows.Media.Brush)FindResource("TrackOffBrush");
         int i = 0;
         foreach (var dot in RadarDots.Children.OfType<System.Windows.Shapes.Ellipse>())
-            dot.Fill = i++ < bars ? (bars >= 5 ? on : white) : off;
-        if (dbm is double d) RadarText.Text = Services.Loc.T(BudsRadar.Describe(d)).ToUpperInvariant();
+            dot.Fill = i++ < bars ? (bars >= BudsRadar.MaxBars ? on : white) : off;
+        if (dbm is double d)
+        {
+            string text = Services.Loc.T(BudsRadar.Describe(d)).ToUpperInvariant();
+            int? trend = ((App)System.Windows.Application.Current).Radar.Trend();
+            if (trend == 1) text += "  ·  " + Services.Loc.T("WARMER");
+            else if (trend == -1) text += "  ·  " + Services.Loc.T("COLDER");
+            RadarText.Text = text;
+        }
     }
 
     // ----- per-app profiles -----

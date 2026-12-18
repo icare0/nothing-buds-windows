@@ -95,8 +95,9 @@ public static class Loc
         // find
         ["Ring left"] = "Faire sonner G", ["Ring right"] = "Faire sonner D", ["Stop left"] = "Arrêter G",
         ["Stop right"] = "Arrêter D", ["Stop"] = "Stop", ["Start radar"] = "Lancer le radar", ["Stop radar"] = "Arrêter le radar",
-        ["Lost a bud? Start the radar and walk around: more dots, closer. The buds must be out of the case."] =
-            "Un écouteur perdu ? Lance le radar et marche : plus de points, plus près. Les écouteurs doivent être hors du boîtier.",
+        ["Lost a bud? Start the radar and walk around slowly: more dots, closer. Once close, make it ring. The buds must be out of the case."] =
+            "Un écouteur perdu ? Lance le radar et marche doucement : plus de points, plus près. Une fois proche, fais-le sonner. Les écouteurs doivent être hors du boîtier.",
+        ["WARMER"] = "PLUS CHAUD", ["COLDER"] = "PLUS FROID",
         ["OFF"] = "ARRÊTÉ", ["NO DEVICE"] = "AUCUN APPAREIL", ["BLUETOOTH LE UNAVAILABLE"] = "BLUETOOTH LE INDISPONIBLE",
         ["SEARCHING…"] = "RECHERCHE…", ["LOST SIGNAL"] = "SIGNAL PERDU",
         ["Right here"] = "Juste là", ["Very close"] = "Tout près", ["Close"] = "Proche",

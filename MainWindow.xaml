@@ -338,7 +338,7 @@
                     <!-- Radar: hot / cold from the buds' Bluetooth signal -->
                     <GroupBox Header="RADAR">
                         <StackPanel Margin="0,6,0,0">
-                            <TextBlock Text="Lost a bud? Start the radar and walk around: more dots, closer. The buds must be out of the case."
+                            <TextBlock Text="Lost a bud? Start the radar and walk around slowly: more dots, closer. Once close, make it ring. The buds must be out of the case."
                                        Style="{StaticResource Caption}"/>
                             <Grid Margin="0,16,0,0">
                                 <Grid.ColumnDefinitions>
@@ -346,13 +346,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <StackPanel x:Name="RadarDots" Orientation="Horizontal">
-                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
-                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
-                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
-                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}" Margin="0,0,8,0"/>
-                                        <Ellipse Width="14" Height="14" Fill="{StaticResource TrackOffBrush}"/>
-                                    </StackPanel>
+                                    <StackPanel x:Name="RadarDots" Orientation="Horizontal"/>
                                     <TextBlock x:Name="RadarText" Text="OFF" FontFamily="{StaticResource NDot}" FontSize="15"
                                                Margin="0,10,0,0"/>
                                 </StackPanel>

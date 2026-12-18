@@ -51,7 +51,7 @@ Thanks to the original repo ❤️: all the work on the Nothing protocol comes f
 - Windows switches its sound to the earbuds as soon as they connect.
 - Per-app profiles: noise control, EQ and latency change when an app comes to the front, then go back.
 - Track playing (Spotify, browser…) in the Home card: cover, dot progress, previous / play / next.
-- Radar to find a lost earbud from its Bluetooth signal.
+- Radar to find a lost earbud from its Bluetooth signal: 10 dots, steady readings, and "warmer" or "colder" as you walk.
 - Small dot pop-up when the mode changes outside the window (tap on the earbuds, profile, call, game).
 - Dual connection: see the PC and the phone connected to the earbuds, disconnect one, turn multipoint on or off.
 - Nothing/CMF earbuds connected to Windows are added by themselves, no need for "Add device".
